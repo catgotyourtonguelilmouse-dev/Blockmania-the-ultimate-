@@ -1,0 +1,2570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BLOCKMANIA 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87c9e8;font-family:system-ui,Arial;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+.panel{background:#17251edb;border:1px solid #ffffff38;border-radius:12px;padding:9px 12px;backdrop-filter:blur(8px);box-shadow:0 4px 18px #0002}
+#logo{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:10px;font-weight:1000;letter-spacing:1px;font-size:18px}
+#logo small{display:block;font-size:9px;letter-spacing:2px;color:#c6e8c0}
+#fullscreen{flex:0 0 auto;width:36px;height:36px;border:1px solid #ffffff70;border-radius:9px;background:#ffffff18;color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#fullscreen:active{background:#ffffff38}
+:fullscreen{background:#87c9e8}
+:fullscreen #game{width:100vw;height:100dvh}
+:fullscreen canvas{width:100%;height:100%}
+#stats{position:absolute;right:12px;top:12px;display:flex;gap:7px;font-size:12px;font-weight:800}
+#help{position:absolute;top:75px;left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;max-width:94vw;text-align:center}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;text-shadow:0 1px 3px #000}
+#hotbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:3px;padding:6px;background:#17251edb;border:1px solid #ffffff55;border-radius:13px;pointer-events:auto;max-width:calc(100vw - 10px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}#hotbar::-webkit-scrollbar{display:none}
+.slot{position:relative;flex:0 0 clamp(32px,8.2vw,53px);width:clamp(32px,8.2vw,53px);height:clamp(43px,11.5vw,55px);border:2px solid #ffffff55;border-radius:8px;background:#ffffff18;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:900;gap:2px;padding:2px;overflow:hidden;color:#fff}
+.slot .hotkey{position:absolute;left:3px;top:1px;font-size:7px;line-height:9px;color:#ffffff9a}.slot .swatch{width:clamp(15px,4.8vw,23px);height:clamp(15px,4.8vw,23px);border:1px solid #ffffff77;border-radius:4px;flex:0 0 auto}.slot.active{border:3px solid #ffe18b;background:#fff2b72b}
+.slot .slotLabel{font-size:clamp(6px,1.75vw,9px);line-height:1;white-space:nowrap}
+.slot .stackCount{position:absolute;right:2px;top:1px;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:#07110ddd;color:#fff;text-shadow:0 1px 2px #000}
+.slot.empty .swatch{opacity:.12}
+#logoActions{display:flex;gap:6px;align-items:center}
+#inventoryToggle{flex:0 0 clamp(30px,7vw,42px);width:clamp(30px,7vw,42px);height:clamp(43px,11.5vw,55px);border:1px solid #ffffff70;border-radius:8px;background:#ffffff18;color:#fff;font-size:17px;display:grid;place-items:center;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#inventoryToggle:active{background:#ffffff38}
+#inventoryOverlay{display:none;position:absolute;inset:0;z-index:20;background:#07110dcc;backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:12px;pointer-events:auto}
+#inventoryOverlay.open{display:flex}
+#inventoryPanel{width:min(590px,96vw);max-height:90vh;max-height:90dvh;overflow:auto;padding:14px;background:linear-gradient(145deg,#344d3cfa,#1b3028fa),repeating-linear-gradient(0deg,#ffffff08 0 2px,transparent 2px 7px);border:2px solid #c9ad795c;border-radius:16px;box-shadow:inset 0 1px #ffffff24,0 18px 60px #0009;pointer-events:auto}
+#inventoryHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+#inventoryHeader strong{font-size:17px;letter-spacing:1px}
+#inventoryHeader small{display:block;color:#c7dec9;font-size:10px;letter-spacing:1px;margin-top:2px}
+#inventoryClose{width:36px;height:36px;border:1px solid #ffffff70;border-radius:9px;background:#ffffff18;color:#fff;font-size:22px;pointer-events:auto}
+.inventorySection{margin-top:10px}
+.inventorySectionTitle{font-size:10px;font-weight:900;letter-spacing:1.3px;color:#d6e9d7;margin-bottom:6px}
+.inventoryGrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.invSlot{position:relative;min-width:0;aspect-ratio:1/1;border:2px solid #c7b18b88;border-radius:8px;background:linear-gradient(145deg,#ffffff1c,#00000020);box-shadow:inset 1px 1px #ffffff20,inset -1px -1px #00000030;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:8px;font-weight:900;padding:2px;touch-action:manipulation}
+.itemIcon{width:27px;height:29px;display:block;filter:drop-shadow(0 1px 1px #0008)}.invSlot .itemIcon{width:48%;height:48%}
+.invSlot .swatch{width:42%;height:42%;border:1px solid #ffffff75;border-radius:4px}
+.invSlot .invLabel{max-width:100%;font-size:clamp(6px,1.7vw,9px);line-height:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.invSlot .stackCount{position:absolute;right:2px;top:1px;font-size:10px;padding:0 3px;background:#06100ee8;border-radius:4px;text-shadow:0 1px 2px #000}
+.invSlot.selected{border:3px solid #ffe18b;background:#fff2b72b}
+.invSlot.moving{outline:2px solid #72d6ff;outline-offset:1px}
+.inventoryHint{margin-top:12px;color:#d0e0d2;font-size:10px;text-align:center;line-height:1.4}
+ .craftStarter{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #ffffff35;border-radius:10px;background:#ffffff0b}
+.craftRecipeInfo{display:flex;align-items:center;gap:9px}
+.craftWoodIcon{width:32px;height:32px;display:grid;place-items:center;background:#8b5a31;border:1px solid #ffffff55;border-radius:7px;font-size:19px}
+.craftRecipeInfo b,.recipeText b{display:block;font-size:12px}
+.craftRecipeInfo small,.recipeText small{display:block;color:#cbdccb;font-size:10px;margin-top:2px}
+.craftAction{border:1px solid #ffe2a0;border-radius:8px;background:#d39a45;color:#24180b;font-weight:1000;font-size:10px;padding:10px 13px;touch-action:manipulation}
+.craftAction:disabled{opacity:.35;filter:grayscale(1)}
+#crafterOverlay{display:none;position:absolute;inset:0;z-index:30;background:#07110dcc;backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:12px;pointer-events:auto}
+#crafterOverlay.open{display:flex}
+#crafterPanel{width:min(460px,96vw);max-height:88vh;overflow:auto;padding:14px;background:linear-gradient(145deg,#4b3828fa,#24382efa 55%,#1b2c25fa);border:2px solid #c99a5c99;border-radius:16px;box-shadow:inset 0 1px #ffe0a333,0 18px 60px #0009;pointer-events:auto}
+#crafterHeader{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#crafterHeader strong{font-size:17px;letter-spacing:1px}
+#crafterHeader small{display:block;color:#c7dec9;font-size:10px;letter-spacing:1px;margin-top:2px}
+#crafterClose{width:36px;height:36px;border:1px solid #ffffff70;border-radius:9px;background:#ffffff18;color:#fff;font-size:22px;pointer-events:auto}
+.crafterIntro{font-size:11px;color:#d0e0d2;margin:8px 0 12px}
+.craftRecipe{display:flex;align-items:center;gap:10px;padding:10px;margin:7px 0;border:1px solid #ffffff35;border-radius:10px;background:#ffffff0b}
+.recipeIcon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:8px;font-size:20px}
+.recipeText{flex:1;min-width:0}
+@media(max-width:430px){#logo{gap:6px;padding:7px 8px;font-size:15px}#logo small{font-size:7px}#fullscreen{width:32px;height:32px}.inventoryGrid{gap:3px}#inventoryPanel{padding:10px}}
+#mobile{display:none;pointer-events:auto}
+#stick{position:absolute;left:18px;bottom:105px;width:126px;height:126px;border-radius:50%;background:#17251e66;border:2px solid #ffffff88;touch-action:none;user-select:none;-webkit-user-select:none}
+#nub{position:absolute;left:38px;top:38px;width:46px;height:46px;border-radius:50%;background:#fff9;border:2px solid #fff}
+#buttons{position:absolute;right:14px;bottom:105px;display:grid;grid-template-columns:62px 62px;gap:8px}
+#buttons button{height:58px;border:1px solid #d5c49a99;border-radius:15px;background:linear-gradient(145deg,#304b3eef,#101e19ee);color:#f7f2e7;display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff35,inset 0 -3px 0 #00000030,0 4px 10px #0005;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .08s ease,filter .08s ease}
+#buttons button:active{transform:translateY(2px) scale(.96);filter:brightness(1.25)}
+#buttons .controlIcon{width:31px;height:31px;display:block;filter:drop-shadow(0 1px 1px #0008)}
+#buttons #use{border-color:#d8b36caa;background:linear-gradient(145deg,#55432b,#2a281d)}
+@media(max-width:430px){#buttons{grid-template-columns:62px 62px;gap:8px}#buttons button{height:58px}#buttons .controlIcon{width:30px;height:30px}}
+#toast{position:absolute;top:112px;left:50%;transform:translateX(-50%);font-size:12px;display:none}
+@media(pointer:coarse){#mobile{display:block}#help{top:72px;font-size:10px}#hotbar{bottom:10px}.slot{height:clamp(43px,11.5vw,53px)}#buttons{bottom:104px}}
+@media(max-width:430px){#hotbar{gap:2px;padding:5px}.slot{flex-basis:clamp(25px,6.8vw,30px);width:clamp(25px,6.8vw,30px);height:46px}.slot .swatch{width:15px;height:15px}.slot .slotLabel{font-size:6px}#inventoryToggle{flex-basis:27px;width:27px;height:46px;font-size:15px}}
+@media(max-width:390px){#stats{font-size:10px}}
+
+/* BLOCKMANIA survival dashboard */
+#titleScreen{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;overflow:auto;background:linear-gradient(180deg,#0c1920b8,#08130feF);backdrop-filter:blur(8px);padding:20px;pointer-events:auto}
+#titleScreen.hidden{display:none}
+#loadingScreen{display:none;position:fixed;inset:0;z-index:85;align-items:center;justify-content:center;background:#081510df;backdrop-filter:blur(7px);padding:24px;text-align:center;pointer-events:none}
+#loadingScreen.visible{display:flex}
+#loadingCard{width:min(340px,90vw);padding:22px;border:1px solid #d5c49a77;border-radius:16px;background:linear-gradient(145deg,#2c493df2,#13271ff5);box-shadow:0 20px 55px #0009}
+#loadingTitle{font-size:18px;font-weight:1000;letter-spacing:1.5px}
+#loadingDetail{font-size:11px;color:#c6d9c8;margin-top:8px}
+#loadingTrack{height:8px;border-radius:10px;background:#ffffff20;margin-top:18px;overflow:hidden}
+#loadingFill{height:100%;width:0;background:linear-gradient(90deg,#f3cb78,#c88c3e);transition:width .15s ease}
+.titleBackdrop{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 25%,#8bc9e833,transparent 52%),linear-gradient(135deg,#10251f55,#090f19aa);pointer-events:none}
+.titleContent{position:relative;width:min(520px,100%);text-align:center;color:#fff;padding:22px 10px}
+.titleEyebrow{font-size:10px;font-weight:900;letter-spacing:4px;color:#c3dfca}
+.titleLogo{font-size:clamp(38px,10vw,66px);font-weight:1000;letter-spacing:-2px;text-shadow:0 6px 0 #17291f,0 12px 30px #000b}
+.titleLogo span{color:#f2c56c}
+.titleSubtitle{font-size:11px;letter-spacing:4px;color:#d9e7d6;margin:4px 0 25px}
+.titleCard{width:min(380px,100%);margin:auto;padding:18px;border:1px solid #d5c49a77;border-radius:20px;background:linear-gradient(145deg,#2c493df2,#13271ff5);box-shadow:inset 0 1px #ffffff38,0 25px 65px #0008}
+.titleCardTop{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:16px;text-align:left}
+.titleGlyph{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#e1b45e,#8c5a2c);font-size:28px;border:1px solid #fff7}
+.titleCardTop b{display:block;font-size:15px;letter-spacing:1.5px}
+.titleCardTop small{display:block;margin-top:3px;color:#c6d9c8;font-size:9px;letter-spacing:1.5px}
+.titlePrimary,.titleSecondary{width:100%;padding:14px 12px;border-radius:12px;font-weight:1000;letter-spacing:1px;cursor:pointer;touch-action:manipulation}
+.titlePrimary{border:1px solid #ffe4a3;background:linear-gradient(145deg,#f3cb78,#c88c3e);color:#2c1c0c;box-shadow:inset 0 1px #fff9,0 4px 12px #0004}
+.titleSecondary{margin-top:9px;border:1px solid #b5d3c28a;background:#ffffff12;color:#fff}
+.titleFooter{margin-top:15px;color:#b9cfbd;font-size:8px;letter-spacing:2px}
+#coordinatePanel{position:absolute;left:12px;top:118px;font-size:10px;padding:7px 10px;color:#eef8ec;letter-spacing:.4px}
+#coordinatePanel b{font-variant-numeric:tabular-nums}
+#clock{display:inline-block;margin-left:4px;color:#f5dc9a;font-size:9px}
+.inventoryHeadActions{display:flex;align-items:center;gap:7px}
+.profileButton{border:1px solid #e6cc8c88;border-radius:8px;padding:8px 10px;background:#d7aa5b;color:#261a0b;font-size:9px;font-weight:1000;letter-spacing:.6px;touch-action:manipulation}
+#inventoryAvatarCard{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px;border:1px solid #e7d19a55;border-radius:11px;background:linear-gradient(100deg,#ffffff15,#00000014)}
+#inventoryAvatarCard b{display:block;font-size:11px;letter-spacing:1px}
+#inventoryAvatarCard small{display:block;font-size:9px;color:#c9dcca;margin-top:3px}
+#inventoryAvatarCard .profileButton{margin-left:auto}
+.miniAvatar:before{background:var(--miniHair,#30221b)}
+.miniAvatar{position:relative;width:35px;height:42px;border-radius:7px;background:linear-gradient(#f0c49b 0 37%,#3d7c78 37% 70%,#39434d 70%);border:1px solid #ffffff77;overflow:hidden}
+.miniAvatar:before{content:"";position:absolute;left:8px;top:2px;width:19px;height:8px;background:#30221b;border-radius:5px 5px 2px 2px}
+#avatarOverlay{display:none;position:fixed;inset:0;z-index:110;background:#07110de8;backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:12px;pointer-events:auto}
+#avatarOverlay.open{display:flex}
+#avatarPanel{width:min(570px,96vw);max-height:92dvh;overflow:auto;padding:15px;background:linear-gradient(145deg,#354d3dfc,#192b23fc);border:2px solid #d2b57988;border-radius:18px;box-shadow:0 22px 70px #000c;pointer-events:auto}
+.avatarHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.avatarHeader strong{font-size:15px;letter-spacing:1px}
+.avatarHeader small{display:block;color:#c2d8c6;font-size:9px;letter-spacing:1.4px;margin-top:3px}
+#avatarClose{width:36px;height:36px;border:1px solid #ffffff70;border-radius:9px;background:#ffffff18;color:white;font-size:22px}
+.avatarEditor{display:grid;grid-template-columns: minmax(120px,.85fr) minmax(180px,1.15fr);gap:14px}
+.avatarPreviewCard{border:1px solid #ffffff38;border-radius:14px;background:linear-gradient(180deg,#80b2b588,#253c32);padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:250px}
+.avatarStage{width:140px;height:185px;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at 50% 75%,#ffffff20,transparent 65%)}
+#avatarDoll{width:90px;height:165px;position:relative;filter:drop-shadow(0 8px 6px #0007)}
+#avatarDoll>div{position:absolute;box-shadow:inset 3px 2px #ffffff35,inset -3px -3px #0003;border:1px solid #17251f55}
+#avatarDoll .dollHead{left:27px;top:15px;width:38px;height:39px;background:#f0c49b;border-radius:7px}
+#avatarDoll .dollHair{z-index:3;left:25px;top:8px;width:42px;height:14px;background:#30221b;border-radius:8px 8px 2px 2px}
+#avatarDoll .dollBody{left:20px;top:57px;width:52px;height:55px;background:#3d7c78;border-radius:5px}
+#avatarDoll .dollArm{top:60px;width:15px;height:50px;background:#f0c49b;border-radius:4px}
+#avatarDoll .dollArm.left{left:3px}.dollArm.right{right:3px}
+#avatarDoll .dollLeg{top:110px;width:21px;height:49px;background:#39434d;border-radius:3px}
+#avatarDoll .dollLeg.left{left:20px}.dollLeg.right{right:18px}
+.avatarPreviewCard b{font-size:12px;letter-spacing:1.4px;margin-top:4px}
+.avatarPreviewCard small{font-size:8px;color:#c8ddd0;letter-spacing:1px;margin-top:3px}
+.avatarOptions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.avatarOptions label{display:flex;flex-direction:column;gap:5px;font-size:9px;letter-spacing:.6px;color:#dbe9dc;font-weight:900}
+.avatarOptions select,.avatarOptions input{width:100%;min-width:0;padding:9px 7px;border:1px solid #ffffff44;border-radius:8px;background:#14271f;color:#fff;font-size:11px}
+.avatarOptions #saveAvatar{grid-column:1/-1;margin-top:3px}
+@media(max-width:430px){.avatarEditor{grid-template-columns:1fr}.avatarPreviewCard{min-height:190px}.avatarStage{height:130px}#avatarDoll{transform:scale(.78)}.avatarOptions{grid-template-columns:1fr 1fr}#coordinatePanel{top:119px;font-size:9px}}
+
+
+.itemGlyph{width:clamp(18px,5.6vw,27px);height:clamp(18px,5.6vw,27px);display:grid;place-items:center;filter:drop-shadow(0 1px 2px #000b);flex:0 0 auto}
+.itemGlyph svg{width:100%;height:100%;overflow:visible}
+.invSlot .itemGlyph{width:47%;height:47%}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="titleScreen" aria-label="BLOCKMANIA main menu">
+ <div class="titleBackdrop"></div>
+ <div class="titleContent">
+  <div class="titleEyebrow">A VOXEL SURVIVAL WORLD</div>
+  <div class="titleLogo">BLOCK<span>MANIA</span></div>
+  <div class="titleSubtitle">BUILD · EXPLORE · SURVIVE</div>
+  <div class="titleCard">
+   <div class="titleCardTop"><span class="titleGlyph">▦</span><div><b>YOUR WORLD AWAITS</b><small>1,048,576 × 1,048,576 · 19 BIOME TYPES</small></div></div>
+   <button id="playGame" class="titlePrimary" type="button">▶ &nbsp; PLAY WORLD</button>
+   <button id="openAvatarFromMenu" class="titleSecondary" type="button">✦ &nbsp; CUSTOMIZE AVATAR</button>
+   <div class="titleFooter">MOBILE + PC · EXPLORE A MILLION-BLOCK WORLD</div>
+  </div>
+ </div>
+</div>
+<div id="loadingScreen" aria-live="polite"><div id="loadingCard"><div id="loadingTitle">PREPARING YOUR WORLD</div><div id="loadingDetail">Building nearby terrain…</div><div id="loadingTrack"><div id="loadingFill"></div></div></div></div>
+<div id="hud">
+ <div id="logo" class="panel"><div>▦ BLOCKMANIA <small>3D VOXEL SANDBOX · 1,048,576×1,048,576</small></div><div id="logoActions"><button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button></div></div>
+ <div id="stats"><div class="panel">🪵 <span id="wood">0</span></div><div class="panel">🪨 <span id="stone">0</span></div><div class="panel">🧩 <span id="chunkCount">0</span>/25</div><div class="panel">☀️ DAY <span id="day">1</span> <small id="clock">09:00</small></div></div>
+ <div id="coordinatePanel" class="panel">XYZ&nbsp; <b id="coordinates">1536 / 6 / 1536</b></div>
+ <div id="help" class="panel">WASD · mouse to look · click mine · right-click place · Space jump · E inventory · right-click/use Crafter</div>
+ 
+ <div id="crosshair">＋</div>
+ <div id="toast" class="panel"></div><div id="fatal" class="panel" style="display:none;position:absolute;left:12px;right:12px;top:150px;color:#ffd4d4;white-space:normal"></div>
+ <div id="hotbar" aria-label="Hotbar"><button id="inventoryToggle" type="button" aria-label="Open inventory" title="Inventory (E)">▤</button></div>
+ <div id="mobile">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="buttons" aria-label="Touch controls">
+   <button id="jump" type="button" aria-label="Jump" title="Jump">
+    <svg class="controlIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7 9 23h9v16h12V23h9L24 7Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M15 43h18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+   </button>
+   <button id="mine" type="button" aria-label="Mine" title="Mine">
+    <svg class="controlIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="m9 12 23-5 8 8-5 5-9-5-13 9-5-5 9-8Z" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linejoin="round"/><path d="m22 18-12 22M18 25l7 4M14 32l7 4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+   </button>
+   <button id="place" type="button" aria-label="Place block" title="Place block">
+    <svg class="controlIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="m24 5 17 9v20l-17 9-17-9V14l17-9Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="m7 14 17 10 17-10M24 24v19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 11v9M19.5 15.5h9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+   </button>
+   <button id="mode" type="button" aria-label="Switch camera view" title="Switch first/third person">
+    <svg class="controlIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><circle cx="24" cy="24" r="6.5" fill="none" stroke="currentColor" stroke-width="2.8"/><circle cx="24" cy="24" r="2.4" fill="currentColor"/></svg>
+   </button>
+   <button id="use" type="button" aria-label="Use or interact" title="Use or interact">
+    <svg class="controlIcon" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 25V13a3 3 0 0 1 6 0v9-13a3 3 0 0 1 6 0v13-10a3 3 0 0 1 6 0v12-7a3 3 0 0 1 6 0v13c0 8-5 13-13 13h-2c-5 0-8-3-11-7l-6-8a3.5 3.5 0 0 1 5-5l4 4Z" transform="translate(0 -3)" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   </button>
+  </div>
+ </div>
+ <div id="inventoryOverlay" aria-hidden="true">
+  <div id="inventoryPanel" class="panel">
+   <div id="inventoryHeader"><div><strong>INVENTORY</strong><small>38 SLOTS · TOOLS, RESOURCES & GEAR</small></div><div class="inventoryHeadActions"><button id="openAvatarFromInventory" type="button" class="profileButton">✦ AVATAR</button><button id="inventoryClose" type="button" aria-label="Close inventory">×</button></div></div>
+   <div id="inventoryAvatarCard"><div class="miniAvatar" id="miniAvatar"></div><div><b id="avatarName">SURVIVOR</b><small>Customize your look</small></div><button id="editAvatarInline" type="button" class="profileButton">EDIT</button></div>
+   <div class="inventorySection"><div class="inventorySectionTitle">MAIN INVENTORY</div><div id="mainInventory" class="inventoryGrid"></div></div>
+   <div class="inventorySection"><div class="inventorySectionTitle">HOTBAR</div><div id="inventoryHotbar" class="inventoryGrid"></div></div>
+   <div class="inventorySection craftStarter">
+    <div><div class="inventorySectionTitle">BASIC CRAFTING</div><div class="craftRecipeInfo"><span class="craftWoodIcon">▦</span><span><b>Crafter</b><small>4 Wood → 1 Crafter</small></span></div></div>
+    <button id="makeCrafter" type="button" class="craftAction">CRAFT</button>
+   </div>
+   <div class="inventoryHint">Tap one slot, then another to move or swap items. Press E to close on desktop.</div>
+  </div>
+ </div>
+ <div id="avatarOverlay" aria-hidden="true">
+  <div id="avatarPanel" class="panel">
+   <div class="avatarHeader"><div><strong>AVATAR CUSTOMIZER</strong><small>MAKE THIS WORLD YOURS</small></div><button id="avatarClose" type="button" aria-label="Close avatar customizer">×</button></div>
+   <div class="avatarEditor">
+    <div class="avatarPreviewCard">
+     <div class="avatarStage">
+      <div id="avatarDoll">
+       <div class="dollHair"></div><div class="dollHead"></div><div class="dollBody"></div>
+       <div class="dollArm left"></div><div class="dollArm right"></div>
+       <div class="dollLeg left"></div><div class="dollLeg right"></div>
+      </div>
+     </div>
+     <b id="avatarPreviewName">SURVIVOR</b><small>PLAYER MODEL PREVIEW</small>
+    </div>
+    <div class="avatarOptions">
+     <label>Skin tone<select id="avatarSkin"><option value="#f0c49b">Warm</option><option value="#d49a70">Tan</option><option value="#9a654b">Deep</option><option value="#f3d9bd">Fair</option></select></label>
+     <label>Hair style<select id="avatarHair"><option value="short">Short</option><option value="long">Long</option><option value="spiky">Spiky</option><option value="none">No hair</option></select></label>
+     <label>Hair colour<select id="avatarHairColor"><option value="#30221b">Dark brown</option><option value="#6b4028">Brown</option><option value="#d6b36b">Blond</option><option value="#b7c1c8">Silver</option><option value="#9b5b8d">Violet</option></select></label>
+     <label>Outfit<select id="avatarShirt"><option value="#3d7c78">Teal</option><option value="#b34f45">Crimson</option><option value="#416a9d">Blue</option><option value="#496b43">Forest</option><option value="#8b659e">Lilac</option></select></label>
+     <label>Trousers<select id="avatarPants"><option value="#39434d">Charcoal</option><option value="#755037">Brown</option><option value="#344f78">Navy</option><option value="#c3b18e">Sand</option></select></label>
+     <label>Player name<input id="avatarPlayerName" maxlength="14" value="Survivor" /></label>
+     <button id="saveAvatar" class="titlePrimary" type="button">SAVE APPEARANCE</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="crafterOverlay" aria-hidden="true">
+  <div id="crafterPanel" class="panel">
+   <div id="crafterHeader"><div><strong>CRAFTER</strong><small>WORKSTATION</small></div><button id="crafterClose" type="button" aria-label="Close crafter">×</button></div>
+   <div class="crafterIntro">Choose a recipe. Materials are taken from your inventory.</div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#b07a45">▤</div><div class="recipeText"><b>Wood Planks</b><small>1 Wood → 4 Planks</small></div><button class="craftAction recipeCraft" data-recipe="planks">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#c08a50">▰</div><div class="recipeText"><b>Wood Slabs</b><small>2 Planks → 4 Slabs</small></div><button class="craftAction recipeCraft" data-recipe="slab">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#754523">▥</div><div class="recipeText"><b>Wood Door</b><small>6 Planks → 1 Door</small></div><button class="craftAction recipeCraft" data-recipe="door">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#9b7044">╱╲</div><div class="recipeText"><b>Sticks</b><small>2 Planks → 4 Sticks</small></div><button class="craftAction recipeCraft" data-recipe="sticks">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#79512d">⛏</div><div class="recipeText"><b>Wooden Pickaxe</b><small>3 Planks + 2 Sticks → 1 Pickaxe</small></div><button class="craftAction recipeCraft" data-recipe="wood_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#79512d">🪓</div><div class="recipeText"><b>Wooden Axe</b><small>3 Planks + 2 Sticks → 1 Axe</small></div><button class="craftAction recipeCraft" data-recipe="wood_axe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#79512d">⬟</div><div class="recipeText"><b>Wooden Shovel</b><small>1 Plank + 2 Sticks → 1 Shovel</small></div><button class="craftAction recipeCraft" data-recipe="wood_shovel">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#79512d">⚔</div><div class="recipeText"><b>Wooden Sword</b><small>2 Planks + 1 Stick → 1 Sword</small></div><button class="craftAction recipeCraft" data-recipe="wood_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#92999d">⛏</div><div class="recipeText"><b>Stone Pickaxe</b><small>3 Stone + 2 Sticks → 1 Pickaxe</small></div><button class="craftAction recipeCraft" data-recipe="stone_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#92999d">🪓</div><div class="recipeText"><b>Stone Axe</b><small>3 Stone + 2 Sticks → 1 Axe</small></div><button class="craftAction recipeCraft" data-recipe="stone_axe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#92999d">⬟</div><div class="recipeText"><b>Stone Shovel</b><small>1 Stone + 2 Sticks → 1 Shovel</small></div><button class="craftAction recipeCraft" data-recipe="stone_shovel">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#92999d">⚔</div><div class="recipeText"><b>Stone Sword</b><small>2 Stone + 1 Stick → 1 Sword</small></div><button class="craftAction recipeCraft" data-recipe="stone_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#a9b5b9">⛏</div><div class="recipeText"><b>Iron Pickaxe</b><small>3 Raw Iron + 2 Sticks → 1 Pickaxe</small></div><button class="craftAction recipeCraft" data-recipe="iron_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#a9b5b9">🪓</div><div class="recipeText"><b>Iron Axe</b><small>3 Raw Iron + 2 Sticks → 1 Axe</small></div><button class="craftAction recipeCraft" data-recipe="iron_axe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#a9b5b9">⬟</div><div class="recipeText"><b>Iron Shovel</b><small>1 Raw Iron + 2 Sticks → 1 Shovel</small></div><button class="craftAction recipeCraft" data-recipe="iron_shovel">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#a9b5b9">⚔</div><div class="recipeText"><b>Iron Sword</b><small>2 Raw Iron + 1 Stick → 1 Sword</small></div><button class="craftAction recipeCraft" data-recipe="iron_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#e4c04b">⛏</div><div class="recipeText"><b>Gold Pickaxe</b><small>6 Gold Nuggets + 2 Sticks → 1 Pickaxe</small></div><button class="craftAction recipeCraft" data-recipe="gold_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#e4c04b">🪓</div><div class="recipeText"><b>Gold Axe</b><small>6 Gold Nuggets + 2 Sticks → 1 Axe</small></div><button class="craftAction recipeCraft" data-recipe="gold_axe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#e4c04b">⬟</div><div class="recipeText"><b>Gold Shovel</b><small>2 Gold Nuggets + 2 Sticks → 1 Shovel</small></div><button class="craftAction recipeCraft" data-recipe="gold_shovel">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#e4c04b">⚔</div><div class="recipeText"><b>Gold Sword</b><small>4 Gold Nuggets + 1 Stick → 1 Sword</small></div><button class="craftAction recipeCraft" data-recipe="gold_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#55cbd0">⛏</div><div class="recipeText"><b>Diamond Pickaxe</b><small>3 Diamonds + 2 Sticks → 1 Pickaxe</small></div><button class="craftAction recipeCraft" data-recipe="diamond_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#55cbd0">🪓</div><div class="recipeText"><b>Diamond Axe</b><small>3 Diamonds + 2 Sticks → 1 Axe</small></div><button class="craftAction recipeCraft" data-recipe="diamond_axe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#55cbd0">⬟</div><div class="recipeText"><b>Diamond Shovel</b><small>1 Diamond + 2 Sticks → 1 Shovel</small></div><button class="craftAction recipeCraft" data-recipe="diamond_shovel">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#55cbd0">⚔</div><div class="recipeText"><b>Diamond Sword</b><small>2 Diamonds + 1 Stick → 1 Sword</small></div><button class="craftAction recipeCraft" data-recipe="diamond_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#f2bd55">🔥</div><div class="recipeText"><b>Torches</b><small>1 Stick + 1 Coal → 4 Torches</small></div><button class="craftAction recipeCraft" data-recipe="torch">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#b34d57">▤</div><div class="recipeText"><b>Bed</b><small>3 Planks + 3 Wool → 1 Bed</small></div><button class="craftAction recipeCraft" data-recipe="bed">CRAFT</button></div>
+
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#c7cbd0">⛏</div><div class="recipeText"><b>Iron Pickaxe</b><small>3 Iron Ore + 2 Sticks</small></div><button class="craftAction recipeCraft" data-recipe="iron_pickaxe">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#e4c04b">⚔</div><div class="recipeText"><b>Gold Sword</b><small>2 Gold Ore + 1 Stick</small></div><button class="craftAction recipeCraft" data-recipe="gold_sword">CRAFT</button></div>
+   <div class="craftRecipe"><div class="recipeIcon" style="background:#55cbd0">⛏</div><div class="recipeText"><b>Diamond Pickaxe</b><small>3 Diamond Ore + 2 Sticks</small></div><button class="craftAction recipeCraft" data-recipe="diamond_pickaxe">CRAFT</button></div>
+
+   <div class="inventoryHint">Sheep provide wool. Place a bed and use it at night to sleep until morning.</div>
+  </div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+// Android Chrome fullscreen: invoked directly from a real button tap so the
+// browser's user-activation requirement is respected. If the browser blocks
+// fullscreen (some file viewers do), keep the game usable and show a message.
+const fullscreenButton=document.querySelector('#fullscreen');
+function syncFullscreenButton(){
+ const active=!!(document.fullscreenElement||document.webkitFullscreenElement);
+ fullscreenButton.textContent=active?'⤢':'⛶';
+ fullscreenButton.title=active?'Exit fullscreen':'Enter fullscreen';
+ fullscreenButton.setAttribute('aria-label',active?'Exit fullscreen':'Enter fullscreen');
+}
+fullscreenButton.addEventListener('click',async e=>{
+ e.preventDefault();e.stopPropagation();
+ try{
+  if(document.fullscreenElement||document.webkitFullscreenElement){
+   if(document.exitFullscreen) await document.exitFullscreen();
+   else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
+  }else{
+   const root=document.documentElement;
+   if(root.requestFullscreen) await root.requestFullscreen({navigationUI:'hide'});
+   else if(root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+   else throw new Error('Fullscreen is not supported by this browser');
+  }
+ }catch(err){
+  const toast=document.querySelector('#toast');
+  toast.textContent='Fullscreen unavailable in this browser';
+  toast.style.display='block';
+  clearTimeout(window.__bmToastTimer);
+  window.__bmToastTimer=setTimeout(()=>toast.style.display='none',2200);
+ }
+ syncFullscreenButton();
+});
+document.addEventListener('fullscreenchange',syncFullscreenButton);
+document.addEventListener('webkitfullscreenchange',syncFullscreenButton);
+
+
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8bc9e8);
+scene.fog=new THREE.Fog(0x8bc9e8,26,78);
+
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,220);
+const isTouchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true});
+// Mobile browsers often report a DPR of 2.5–3.0. Rendering the entire scene
+// at that density is expensive; a 1x internal buffer is much faster on phones.
+renderer.setPixelRatio(isTouchDevice?1:Math.min(devicePixelRatio,1.35));
+renderer.setSize(innerWidth,innerHeight,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+root.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ const fatal=document.querySelector('#fatal');
+ if(fatal){fatal.style.display='block';fatal.textContent='Graphics memory was exhausted. Reload and use the mobile performance build.';}
+});
+
+const hemi=new THREE.HemisphereLight(0xdaf2ff,0x63784c,1.7);
+scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0cf,1.9);
+sun.position.set(-25,40,18);
+scene.add(sun);
+const skyTint=new THREE.Color(0x8bc9e8),caveTint=new THREE.Color(0x27343b);
+let undergroundBlend=0;
+
+const daySkyColor=new THREE.Color(0x8bc9e8),nightSkyColor=new THREE.Color(0x101c38);
+const dayFogColor=new THREE.Color(0x8bc9e8),nightFogColor=new THREE.Color(0x14223c);
+const sunOrb=new THREE.Mesh(new THREE.SphereGeometry(3.2,18,14),new THREE.MeshBasicMaterial({color:0xffe49a}));
+const moonOrb=new THREE.Mesh(new THREE.SphereGeometry(2.5,18,14),new THREE.MeshBasicMaterial({color:0xe6efff}));
+scene.add(sunOrb,moonOrb);
+const moonLight=new THREE.DirectionalLight(0x9cb8ef,.12);scene.add(moonLight);
+const starPositions=[];
+for(let i=0;i<115;i++){
+ const a=seeded(i,9,2301)*Math.PI*2, yy=.12+seeded(i,23,2303)*.88;
+ const r=Math.sqrt(1-yy*yy);
+ starPositions.push(Math.cos(a)*r*78,yy*78,Math.sin(a)*r*78);
+}
+const starGeo=new THREE.BufferGeometry();starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+const starField=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xf4f5ff,size:.65,sizeAttenuation:false,transparent:true,opacity:.9}));
+scene.add(starField);
+const DAY_LENGTH_SECONDS=720,dayCycleStart=0;
+let dayPhase=.36,dayNumber=1,daylightFactor=.85;
+function updateDayNight(dt){
+ if(gameStarted){
+  dayPhase+=dt/DAY_LENGTH_SECONDS;
+  while(dayPhase>=1){dayPhase-=1;dayNumber++;}
+ }
+ const angle=dayPhase*Math.PI*2-Math.PI/2;
+ const sunDir=new THREE.Vector3(Math.cos(angle),Math.sin(angle),-.28).normalize();
+ const moonDir=sunDir.clone().multiplyScalar(-1);
+ sunOrb.position.set(player.x+sunDir.x*72,player.y+sunDir.y*72,player.z+sunDir.z*72);
+ sun.position.set(player.x+sunDir.x*58,player.y+sunDir.y*58,player.z+sunDir.z*58);
+ moonOrb.position.set(player.x+moonDir.x*72,player.y+moonDir.y*72,player.z+moonDir.z*72);
+ moonLight.position.copy(moonOrb.position);
+ sunOrb.visible=sunDir.y>-.16;moonOrb.visible=moonDir.y>-.16;
+ starField.position.set(player.x,player.y,player.z);
+ daylightFactor=THREE.MathUtils.clamp((sunDir.y+.10)/.48,0,1);
+ daylightFactor=daylightFactor*daylightFactor*(3-2*daylightFactor);
+ starField.visible=daylightFactor<.30;
+ sun.intensity=.10+1.85*daylightFactor;
+ hemi.intensity=.30+1.35*daylightFactor;
+ moonLight.intensity=.04+.20*(1-daylightFactor);
+ const sky=nightSkyColor.clone().lerp(daySkyColor,daylightFactor);
+ const fog=nightFogColor.clone().lerp(dayFogColor,daylightFactor);
+ skyTint.copy(sky);scene.background.copy(sky);scene.fog.color.copy(fog);
+ sunOrb.material.color.setHex(0xffe49a);moonOrb.material.color.setHex(0xe4edff);
+ const totalMinutes=Math.floor(dayPhase*24*60),hh=String(Math.floor(totalMinutes/60)).padStart(2,'0'),mm=String(totalMinutes%60).padStart(2,'0');
+ document.querySelector('#day').textContent=dayNumber;
+ document.querySelector('#clock').textContent=hh+':'+mm;
+ const coord=document.querySelector('#coordinates');
+ if(coord)coord.textContent=`${Math.floor(player.x)} / ${Math.floor(player.y)} / ${Math.floor(player.z)}`;
+}
+
+
+const WORLD_SIZE=1048576, BIOME_SIZE=32768, CHUNK_SIZE=16, CHUNK_RADIUS=isTouchDevice?1:2, WORLD_BOTTOM=-64;
+const WORLD_CENTER=WORLD_SIZE/2, SPAWN_X=WORLD_CENTER+.5, SPAWN_Z=WORLD_CENTER+.5;
+const WORLD_MAX=WORLD_SIZE-1;
+const blockGeometry=new THREE.BufferGeometry();
+const voxelMap=new Map(), chunks=new Map(), edits=new Map();
+const key=(x,y,z)=>`${x},${y},${z}`;
+const chunkKey=(cx,cz)=>`${cx},${cz}`;
+
+const mats={};
+const selectedTypes=['grass','dirt','stone','wood','leaves','planks','slab','door'];
+
+function seeded(x,z,salt=0){
+ let n=Math.sin(x*127.1+z*311.7+salt*74.7)*43758.5453123;
+ return n-Math.floor(n);
+}
+// Biomes are arranged as a 3x3 grid. Every cell is a complete 1024x1024 area.
+// Rows run from the north edge (z=0) to the south edge.
+const BIOME_GRID=[
+ ['snow','darkBrownForest','desert'],
+ ['lightBrownForest','plains','pinkForest'],
+ ['yellowOrange','orangeForest','purple']
+];
+const BIOMES={
+ snow:{
+  id:'snow',name:'Snow Biome',surface:'snow',subsoil:'stone',subsoilDepth:2,
+  treeRate:0,elevation:6,relief:4,noiseSeed:3
+ },
+ darkBrownForest:{
+  id:'darkBrownForest',name:'Dark Brown Forest',surface:'dark_grass',subsoil:'dark_dirt',subsoilDepth:4,
+  treeRate:.014,woodType:'wood_dark',leavesType:'leaves_dark',treeHeight:5,elevation:5,relief:2.6,noiseSeed:11
+ },
+ desert:{
+  id:'desert',name:'Yellow Desert',surface:'sand',subsoil:'sand',subsoilDepth:4,
+  treeRate:0,elevation:3,relief:1.8,noiseSeed:17
+ },
+ lightBrownForest:{
+  id:'lightBrownForest',name:'Light Brown Forest',surface:'light_grass',subsoil:'light_dirt',subsoilDepth:4,
+  treeRate:.013,woodType:'wood_light',leavesType:'leaves_light',treeHeight:4,elevation:5,relief:2.1,noiseSeed:23
+ },
+ plains:{
+  id:'plains',name:'Plains',surface:'grass',subsoil:'dirt',subsoilDepth:4,
+  treeRate:.0015,woodType:'wood',leavesType:'leaves',treeHeight:4,elevation:4,relief:1.8,noiseSeed:29
+ },
+ pinkForest:{
+  id:'pinkForest',name:'Pink Forest',surface:'pink_grass',subsoil:'pink_dirt',subsoilDepth:4,
+  treeRate:.013,woodType:'wood_pink',leavesType:'leaves_pink',treeHeight:5,elevation:5,relief:2.2,noiseSeed:31
+ },
+ yellowOrange:{
+  id:'yellowOrange',name:'Yellow-Orange Biome',surface:'yellow_ground',subsoil:'sand',subsoilDepth:3,
+  treeRate:0,elevation:4,relief:2.5,noiseSeed:37
+ },
+ orangeForest:{
+  id:'orangeForest',name:'Orange Forest',surface:'orange_grass',subsoil:'orange_dirt',subsoilDepth:4,
+  treeRate:.014,woodType:'wood_orange',leavesType:'leaves_orange',treeHeight:5,elevation:5,relief:2.3,noiseSeed:41
+ },
+ purple:{
+  id:'purple',name:'Purple Biome',surface:'purple_ground',subsoil:'stone',subsoilDepth:3,
+  treeRate:0,elevation:5,relief:2.8,noiseSeed:47
+ },
+ birchForest:{
+  id:'birchForest',name:'Birchwood Forest',surface:'light_grass',subsoil:'light_dirt',subsoilDepth:4,
+  treeRate:.019,woodType:'wood_birch',leavesType:'leaves_birch',treeHeight:6,elevation:8,relief:3.1,noiseSeed:53
+ },
+ redwoodForest:{
+  id:'redwoodForest',name:'Redwood Forest',surface:'dark_grass',subsoil:'dark_dirt',subsoilDepth:5,
+  treeRate:.024,woodType:'wood_redwood',leavesType:'leaves_redwood',treeHeight:10,elevation:9,relief:3.4,noiseSeed:59
+ },
+ jungle:{
+  id:'jungle',name:'Jungle',surface:'grass',subsoil:'dirt',subsoilDepth:5,
+  treeRate:.030,woodType:'wood_jungle',leavesType:'leaves_jungle',treeHeight:8,elevation:7,relief:3.0,noiseSeed:61
+ },
+ savanna:{
+  id:'savanna',name:'Savanna',surface:'yellow_ground',subsoil:'sand',subsoilDepth:4,
+  treeRate:.008,woodType:'wood_acacia',leavesType:'leaves_acacia',treeHeight:5,elevation:7,relief:3.8,noiseSeed:67
+ },
+ swamp:{
+  id:'swamp',name:'Swamplands',surface:'dark_grass',subsoil:'dark_dirt',subsoilDepth:5,
+  treeRate:.013,woodType:'wood_swamp',leavesType:'leaves_swamp',treeHeight:5,elevation:2,relief:1.2,noiseSeed:71
+ },
+ crystalHighlands:{
+  id:'crystalHighlands',name:'Crystal Highlands',surface:'purple_ground',subsoil:'stone',subsoilDepth:4,
+  treeRate:.003,woodType:'wood_birch',leavesType:'leaves_birch',treeHeight:4,elevation:14,relief:5.5,noiseSeed:73
+ },
+ flowerMeadow:{
+  id:'flowerMeadow',name:'Flower Meadow',surface:'grass',subsoil:'dirt',subsoilDepth:4,
+  treeRate:.002,woodType:'wood_birch',leavesType:'leaves_birch',treeHeight:4,elevation:5,relief:1.5,noiseSeed:79
+ },
+ birchGrove:{
+  id:'birchGrove',name:'Birch Grove',surface:'light_grass',subsoil:'light_dirt',subsoilDepth:4,
+  treeRate:.025,woodType:'wood_birch',leavesType:'leaves_birch',treeHeight:5,elevation:7,relief:2.2,noiseSeed:83
+ },
+ rockyOutcrop:{
+  id:'rockyOutcrop',name:'Rocky Outcrop',surface:'stone',subsoil:'stone',subsoilDepth:6,
+  treeRate:0,elevation:13,relief:4.8,noiseSeed:89
+ },
+ mushroomGrove:{
+  id:'mushroomGrove',name:'Mushroom Grove',surface:'pink_grass',subsoil:'pink_dirt',subsoilDepth:4,
+  treeRate:.008,woodType:'wood_pink',leavesType:'leaves_pink',treeHeight:5,elevation:6,relief:2.0,noiseSeed:97
+ }
+};
+const BIOME_LIST=Object.keys(BIOMES);
+const BIOME_TRANSITION_WIDTH=320;
+function smoothstep01(v){v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);}
+function macroBiomeAt(tileX,tileZ){
+ // The central starting region is deliberately plains, then the world opens
+ // into large 32k biomes and occasional 64k biome provinces.
+ const centerTile=Math.floor(WORLD_CENTER/BIOME_SIZE);
+ if(Math.abs(tileX-centerTile)<=0&&Math.abs(tileZ-centerTile)<=0)return BIOMES.plains;
+ const groupX=Math.floor(tileX/2),groupZ=Math.floor(tileZ/2);
+ if(seeded(groupX,groupZ,2711)<.22){
+  const idx=Math.floor(seeded(groupX,groupZ,2712)*BIOME_LIST.length);
+  return BIOMES[BIOME_LIST[idx]];
+ }
+ // Weight common woodland/plains types slightly above rare exotic regions.
+ const weights=[1.0,1.15,1.0,1.0,1.25,1.0,1.0,1.1,1.0,1.0,1.0,1.0,1.0,0.8,0.8,1.0,1.0,0.75,0.85];
+ const sum=weights.reduce((a,b)=>a+b,0);
+ let roll=seeded(tileX,tileZ,2713)*sum;
+ for(let i=0;i<BIOME_LIST.length;i++){roll-=weights[i]||.8;if(roll<=0)return BIOMES[BIOME_LIST[i]];}
+ return BIOMES.plains;
+}
+function microBiomeAt(x,z,base){
+ if(Math.hypot(x-WORLD_CENTER,z-WORLD_CENTER)<640)return base;
+ // Small 1k-scale patches sit inside the larger regions: flower meadows,
+ // birch groves, rocky shelves and mushroom clearings.
+ const gx=Math.floor(x/1024),gz=Math.floor(z/1024);
+ if(seeded(gx,gz,2721)<.965)return base;
+ const cx=gx*1024+256+seeded(gx,gz,2723)*512;
+ const cz=gz*1024+256+seeded(gx,gz,2727)*512;
+ const radius=72+seeded(gx,gz,2729)*100;
+ if(Math.hypot(x-cx,z-cz)>radius)return base;
+ const pick=seeded(gx,gz,2731);
+ if(pick<.30)return BIOMES.flowerMeadow;
+ if(pick<.55)return BIOMES.birchGrove;
+ if(pick<.79)return BIOMES.rockyOutcrop;
+ return BIOMES.mushroomGrove;
+}
+function biomeAt(x,z){
+ if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)return BIOMES.plains;
+ const tx=Math.floor(x/BIOME_SIZE),tz=Math.floor(z/BIOME_SIZE);
+ return microBiomeAt(x,z,macroBiomeAt(tx,tz));
+}
+function biomeBlendAt(x,z){
+ const tx=Math.floor(x/BIOME_SIZE),tz=Math.floor(z/BIOME_SIZE);
+ const primary=macroBiomeAt(tx,tz);
+ const edges=[
+  {d:x-tx*BIOME_SIZE,other:macroBiomeAt(tx-1,tz)},
+  {d:(tx+1)*BIOME_SIZE-1-x,other:macroBiomeAt(tx+1,tz)},
+  {d:z-tz*BIOME_SIZE,other:macroBiomeAt(tx,tz-1)},
+  {d:(tz+1)*BIOME_SIZE-1-z,other:macroBiomeAt(tx,tz+1)}
+ ].sort((a,b)=>a.d-b.d);
+ const edge=edges[0];
+ if(edge.d>=BIOME_TRANSITION_WIDTH||edge.other.id===primary.id)return {primary,secondary:null,secondaryWeight:0};
+ return {primary,secondary:edge.other,secondaryWeight:.5*(1-smoothstep01(edge.d/BIOME_TRANSITION_WIDTH))};
+}
+function blendedBiomeChoice(x,z,salt=701){
+ const blend=biomeBlendAt(x,z);
+ if(!blend.secondary)return biomeAt(x,z);
+ const patch=seeded(Math.floor(x/8),Math.floor(z/8),salt);
+ return patch<blend.secondaryWeight?blend.secondary:biomeAt(x,z);
+}
+function mountainHeightAt(x,z){
+ if(Math.hypot(x-WORLD_CENTER,z-WORLD_CENTER)<1800)return 0;
+ // Rare mountain provinces use broad ridged noise, creating rolling foothills
+ // and tall peaks without forcing a mountain into every biome.
+ const gx=Math.floor(x/4096),gz=Math.floor(z/4096);
+ let best=0;
+ for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+  const cx=gx+ox,cz=gz+oz;
+  if(seeded(cx,cz,2741)<.84)continue;
+  const px=cx*4096+1100+seeded(cx,cz,2743)*1896;
+  const pz=cz*4096+1100+seeded(cx,cz,2747)*1896;
+  const dist=Math.hypot((x-px)*.82,(z-pz)*.82);
+  const radius=1150+seeded(cx,cz,2749)*700;
+  const fade=smoothstep01(1-dist/radius);
+  if(fade<=0)continue;
+  const ridge=Math.abs(Math.sin(x*.0017+z*.0009+seeded(cx,cz,2753)*6));
+  const secondary=Math.abs(Math.cos(z*.00125-x*.00065+seeded(cx,cz,2759)*5));
+  const peaks=Math.pow(.68*ridge+.32*secondary,1.45);
+  best=Math.max(best,fade*(20+48*peaks));
+ }
+ return best;
+}
+function rawBiomeHeight(x,z,biome){
+ const seed=biome.noiseSeed;
+ const broad=Math.sin(x*.0018+seed*.37)*1.25+Math.cos(z*.00155-seed*.21)*1.1;
+ const hills=Math.sin((x+z)*.0031+seed)*.9+Math.cos((x-z)*.0025-seed*.5)*.8;
+ const detail=Math.sin(x*.018+seed)*.22+Math.cos(z*.016-seed)*.22;
+ const high=mountainHeightAt(x,z);
+ return Math.max(0,Math.min(94,biome.elevation+(broad+hills+detail)*biome.relief+high));
+}
+function naturalSurfaceHeight(x,z){
+ const blend=biomeBlendAt(x,z);
+ const h1=rawBiomeHeight(x,z,blend.primary);
+ if(!blend.secondary)return Math.floor(h1);
+ const h2=rawBiomeHeight(x,z,blend.secondary);
+ return Math.floor(h1*(1-blend.secondaryWeight)+h2*blend.secondaryWeight);
+}
+// Broad small ponds and long rivers are seeded independently of chunk load order.
+const POND_GRID=1024;
+function pondAt(x,z){
+ let best=null;
+ const gx=Math.floor(x/POND_GRID),gz=Math.floor(z/POND_GRID);
+ for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+  const cx=gx+ox,cz=gz+oz;
+  const forced=cx===Math.floor((WORLD_CENTER+30)/POND_GRID)&&cz===Math.floor((WORLD_CENTER-18)/POND_GRID);
+  if(!forced&&seeded(cx,cz,1301)>.07)continue;
+  const px=forced?WORLD_CENTER+30:cx*POND_GRID+POND_GRID*(.25+seeded(cx,cz,1303)*.5);
+  const pz=forced?WORLD_CENTER-18:cz*POND_GRID+POND_GRID*(.25+seeded(cx,cz,1307)*.5);
+  const radius=forced?9:6+seeded(cx,cz,1311)*7;
+  const dx=(x-px)/(radius*1.12),dz=(z-pz)/(radius*.88),d=Math.sqrt(dx*dx+dz*dz);
+  if(d<1&&(!best||d<best.d)){
+   const level=naturalSurfaceHeight(Math.round(px),Math.round(pz))-1.0;
+   best={d,level,radius,px,pz};
+  }
+ }
+ return best;
+}
+function riverAt(x,z){
+ // Meandering river corridors occur throughout the entire world, rather than
+ // only beside the spawn point. Some run north-south, others east-west.
+ const grid=65536;
+ const gx=Math.floor(x/grid),gz=Math.floor(z/grid);
+ let best=null;
+ for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+  const cx=gx+ox,cz=gz+oz;
+  const vertical=seeded(cx,cz,2811)>.54;
+  const horizontal=seeded(cx,cz,2817)>.69;
+  if(vertical){
+   const baseX=cx*grid+grid*(.22+seeded(cx,cz,2821)*.56);
+   const center=baseX+Math.sin(z*.000095+cx*1.7+cz)*92+Math.sin(z*.00031+cz)*24;
+   const width=2.2+seeded(cx,cz,2823)*2.8;
+   const d=Math.abs(x-center);
+   if(d<width&&(!best||d<best.distance)){
+    best={distance:d,width,level:naturalSurfaceHeight(Math.round(center),Math.floor(z))-1.2,center,axis:'z'};
+   }
+  }
+  if(horizontal){
+   const baseZ=cz*grid+grid*(.22+seeded(cx,cz,2827)*.56);
+   const center=baseZ+Math.sin(x*.000091+cz*1.3+cx)*88+Math.sin(x*.00029+cx)*22;
+   const width=2.0+seeded(cx,cz,2831)*2.5;
+   const d=Math.abs(z-center);
+   if(d<width&&(!best||d<best.distance)){
+    best={distance:d,width,level:naturalSurfaceHeight(Math.floor(x),Math.round(center))-1.2,center,axis:'x'};
+   }
+  }
+ }
+ return best;
+}
+function waterSurfaceAt(x,z){
+ const pond=pondAt(x,z);if(pond)return pond.level;
+ const river=riverAt(x,z);if(river)return river.level;
+ return null;
+}
+function isWaterArea(x,z){return waterSurfaceAt(x,z)!==null;}
+function surfaceHeight(x,z){
+ const natural=naturalSurfaceHeight(x,z);
+ const pond=pondAt(x,z);
+ if(pond)return Math.min(natural,Math.floor(pond.level)-1);
+ const river=riverAt(x,z);
+ if(river)return Math.min(natural,Math.floor(river.level)-1);
+ return natural;
+}
+function caveAt(x,y,z,surface){
+ const depth=surface-y;
+ if(y<=WORLD_BOTTOM+5)return false;
+ // Rare cave mouths in elevated terrain connect the surface to deeper tunnels.
+ if(depth>=0&&depth<34){
+  const gx=Math.floor(x/512),gz=Math.floor(z/512);
+  if(seeded(gx,gz,3321)<.0008){
+   const ex=gx*512+96+seeded(gx,gz,3323)*320;
+   const ez=gz*512+96+seeded(gx,gz,3327)*320;
+   if(Math.hypot(x-ex,z-ez)<2.35&&mountainHeightAt(x,z)>16)return true;
+  }
+ }
+ if(depth<7)return false;
+ const a=Math.sin(x*.031+y*.145)*Math.cos(z*.028-y*.092);
+ const b=Math.sin((x+z)*.014-y*.061);
+ const c=Math.cos((x-z)*.010+y*.038);
+ const tunnel=a*.56+b*.29+c*.15;
+ // Large cavities and narrow connected passages use two deterministic scales.
+ return tunnel>.63 || (tunnel>.34&&Math.sin(x*.007+z*.009+y*.025)>.72);
+}
+function oreAt(x,y,z){
+ const gx=Math.floor(x/11),gy=Math.floor(y/8),gz=Math.floor(z/11);
+ const roll=seeded(gx+gy*19,gz,3301);
+ let ore=null,threshold=0;
+ if(y>-10){if(roll<.10){ore='coal_ore';threshold=.10;}}
+ else if(y>-25){
+  if(roll<.055){ore='coal_ore';threshold=.055;}
+  else if(roll<.105){ore='copper_ore';threshold=.105;}
+  else if(roll<.145){ore='iron_ore';threshold=.145;}
+ }else if(y>-42){
+  if(roll<.07){ore='iron_ore';threshold=.07;}
+  else if(roll<.105){ore='gold_ore';threshold=.105;}
+  else if(roll<.125){ore='redstone_ore';threshold=.125;}
+ }else{
+  if(roll<.055){ore='gold_ore';threshold=.055;}
+  else if(roll<.077){ore='diamond_ore';threshold=.077;}
+  else if(roll<.092){ore='emerald_ore';threshold=.092;}
+ }
+ if(!ore)return null;
+ const cx=gx*11+seeded(gx,gy+gz*7,3307)*11+5;
+ const cy=gy*8+seeded(gy,gx+gz,3311)*8+3;
+ const cz=gz*11+seeded(gz,gx*5+gy,3313)*11+5;
+ const radius=1.5+seeded(gx+gy,gz,3317)*1.1;
+ return Math.hypot(x-cx,(y-cy)*1.15,z-cz)<=radius?ore:null;
+}
+function baseTerrainType(x,y,z,preHeight,preBiome){
+ if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE||y<WORLD_BOTTOM)return null;
+ const h=Number.isFinite(preHeight)?preHeight:surfaceHeight(x,z);
+ if(y>h)return null;
+ if(y===WORLD_BOTTOM)return 'bedrock';
+ if(caveAt(x,y,z,h))return null;
+ const biome=preBiome||blendedBiomeChoice(x,z,83);
+ if(y===h){
+  if(h>55&&biome.id!=='desert'&&biome.id!=='savanna')return 'snow';
+  return biome.surface;
+ }
+ if(y>=h-(biome.subsoilDepth||4))return biome.subsoil;
+ const ore=oreAt(x,y,z);
+ if(ore)return ore;
+ if(y<-27)return 'deepstone';
+ if(y>=h-4)return biome.subsoil;
+ return 'stone';
+}
+function treeBiomeAt(x,z){
+ // Tree species are selected from the actual biome cell. This prevents
+ // ordinary plains trees from leaking into neighbouring forest biomes.
+ return biomeAt(x,z);
+}
+function treeAt(x,z){
+ if(isWaterArea(x,z))return false;
+ const biome=biomeAt(x,z);
+ const rate=biome.treeRate||0;
+ return rate>0&&seeded(x,z,19)>1-rate;
+}
+function treeTrunkHeight(x,z){
+ const biome=treeBiomeAt(x,z);
+ return (biome.treeHeight||4)+Math.floor(seeded(x,z,29)*2);
+}
+function treeLeafAt(tx,tz,dx,dz,layer){
+ const biome=treeBiomeAt(tx,tz);
+ const radius=biome.id==='redwoodForest'?(layer===-1||layer===2?2:3):
+  biome.id==='jungle'?(layer===-1?1:3):
+  (layer===-1||layer===2)?1:2;
+ const edge=Math.max(Math.abs(dx),Math.abs(dz));
+ if(edge>radius)return false;
+ const variation=seeded(tx+dx*11+layer*17,tz+dz*7,51);
+ if(edge===radius&&variation<.13)return false;
+ if(radius===2&&Math.abs(dx)===2&&Math.abs(dz)===2&&variation<.78)return false;
+ if(biome.id==='pinkForest'&&edge===1&&variation>.88)return false;
+ return true;
+}
+function baseVoxel(x,y,z){
+ const terrain=baseTerrainType(x,y,z);
+ if(terrain)return terrain;
+ if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)return null;
+ // Trees from neighbouring forests can extend into the transition belt.
+ for(let tx=Math.max(0,x-3);tx<=Math.min(WORLD_MAX,x+3);tx++){
+  for(let tz=Math.max(0,z-3);tz<=Math.min(WORLD_MAX,z+3);tz++){
+   if(!treeAt(tx,tz))continue;
+   const biome=treeBiomeAt(tx,tz);
+   const h=surfaceHeight(tx,tz),dx=x-tx,dz=z-tz,trunk=treeTrunkHeight(tx,tz);
+   if(dx===0&&dz===0&&y>=h+1&&y<=h+trunk)return biome.woodType||'wood';
+   const layer=y-(h+trunk-1);
+   if(layer>=-1&&layer<=2&&!(dx===0&&dz===0&&layer<=0)&&treeLeafAt(tx,tz,dx,dz,layer))return biome.leavesType||'leaves';
+  }
+ }
+ return null;
+}
+function voxelAt(x,y,z){
+ const k=key(x,y,z);
+ if(edits.has(k))return edits.get(k);
+ return voxelMap.get(k)||null;
+}
+
+// Lightweight voxel animals. Models are small box-mesh assemblies and live
+// only in loaded chunks, keeping mobile performance predictable.
+const animals=[];
+const animalChunks=new Set();
+const animalGeoCache=new Map();
+const animalMatCache=new Map();
+function animalMaterial(color){
+ if(!animalMatCache.has(color))animalMatCache.set(color,new THREE.MeshLambertMaterial({color}));
+ return animalMatCache.get(color);
+}
+function animalGeometry(w,h,d){
+ const k=`${w.toFixed(2)}:${h.toFixed(2)}:${d.toFixed(2)}`;
+ if(!animalGeoCache.has(k))animalGeoCache.set(k,new THREE.BoxGeometry(w,h,d));
+ return animalGeoCache.get(k);
+}
+function animalPart(group,w,h,d,x,y,z,color,owner){
+ const mesh=new THREE.Mesh(animalGeometry(w,h,d),animalMaterial(color));
+ mesh.position.set(x,y,z);mesh.userData.animal=owner;
+ group.add(mesh);return mesh;
+}
+function makeAnimalModel(kind,owner){
+ const g=new THREE.Group(),legs=[];
+ const dark='#332b25',cream='#e7e1d1';
+ if(kind==='sheep'){
+  animalPart(g,.92,.72,.62,0,.83,0,'#e7e5d9',owner);
+  animalPart(g,.48,.48,.46,.49,1.13,0,'#b9b8ae',owner);
+  animalPart(g,.25,.18,.38,-.03,1.24,0,'#f1eee5',owner);
+  animalPart(g,.05,.06,.05,.72,1.25,-.14,dark,owner);
+  animalPart(g,.05,.06,.05,.72,1.25,.14,dark,owner);
+ }else if(kind==='cow'){
+  animalPart(g,1.02,.72,.62,0,.83,0,'#eee8dc',owner);
+  animalPart(g,.40,.48,.45,.53,1.12,0,'#8a5b3d',owner);
+  animalPart(g,.27,.20,.40,.77,.99,0,'#e3c9b7',owner);
+  animalPart(g,.16,.12,.12,.48,1.42,-.22,cream,owner);
+  animalPart(g,.16,.12,.12,.48,1.42,.22,cream,owner);
+  animalPart(g,.24,.20,.05,-.10,.95,-.32,'#6c4938',owner);
+  animalPart(g,.20,.18,.05,.17,.72,.32,'#79543e',owner);
+  animalPart(g,.05,.06,.05,.72,1.20,-.13,dark,owner);
+  animalPart(g,.05,.06,.05,.72,1.20,.13,dark,owner);
+ }else if(kind==='pig'){
+  animalPart(g,.88,.62,.58,0,.77,0,'#e7a5a4',owner);
+  animalPart(g,.39,.39,.42,.48,1.00,0,'#eaaead',owner);
+  animalPart(g,.20,.18,.42,.68,.91,0,'#cf8585',owner);
+  animalPart(g,.045,.055,.05,.72,1.07,-.12,'#342426',owner);
+  animalPart(g,.045,.055,.05,.72,1.07,.12,'#342426',owner);
+  animalPart(g,.12,.11,.08,.42,1.27,-.20,'#e89d9e',owner);
+  animalPart(g,.12,.11,.08,.42,1.27,.20,'#e89d9e',owner);
+ }else if(kind==='rabbit'){
+  animalPart(g,.60,.42,.42,0,.60,0,'#b78d65',owner);
+  animalPart(g,.31,.32,.31,.35,.82,0,'#c69b72',owner);
+  animalPart(g,.10,.42,.10,.25,1.18,-.12,'#b78d65',owner);
+  animalPart(g,.10,.42,.10,.25,1.18,.12,'#b78d65',owner);
+  animalPart(g,.045,.055,.04,.48,.88,-.10,dark,owner);
+  animalPart(g,.045,.055,.04,.48,.88,.10,dark,owner);
+  animalPart(g,.12,.12,.12,-.34,.72,0,'#eee5d9',owner);
+ }else if(kind==='deer'){
+  animalPart(g,.92,.62,.48,0,.82,0,'#93613b',owner);
+  animalPart(g,.28,.66,.28,.40,1.08,0,'#9b6b42',owner);
+  animalPart(g,.33,.36,.33,.54,1.43,0,'#a8754d',owner);
+  animalPart(g,.05,.34,.05,.43,1.78,-.13,'#805333',owner);
+  animalPart(g,.05,.34,.05,.43,1.78,.13,'#805333',owner);
+  animalPart(g,.05,.20,.05,.35,1.94,-.21,'#805333',owner);
+  animalPart(g,.05,.20,.05,.35,1.94,.21,'#805333',owner);
+  animalPart(g,.05,.05,.05,.69,1.48,-.10,dark,owner);
+  animalPart(g,.05,.05,.05,.69,1.48,.10,dark,owner);
+ }else if(kind==='fox'){
+  animalPart(g,.78,.48,.42,0,.72,0,'#c56e35',owner);
+  animalPart(g,.35,.34,.33,.40,.96,0,'#d27a3c',owner);
+  animalPart(g,.24,.22,.28,.65,.85,0,'#f0e2c8',owner);
+  animalPart(g,.10,.20,.09,.38,1.22,-.13,'#b44b2e',owner);
+  animalPart(g,.10,.20,.09,.38,1.22,.13,'#b44b2e',owner);
+  animalPart(g,.18,.18,.18,-.48,.79,0,'#eee3d1',owner);
+  animalPart(g,.06,.05,.05,.69,1.02,-.10,dark,owner);
+  animalPart(g,.06,.05,.05,.69,1.02,.10,dark,owner);
+ }else{
+  animalPart(g,.52,.62,.48,0,.72,0,'#eee9df',owner);
+  animalPart(g,.30,.34,.30,.18,1.13,0,'#f0ece4',owner);
+  animalPart(g,.15,.13,.20,.39,1.07,0,'#e4a52f',owner);
+  animalPart(g,.12,.14,.10,.18,1.36,0,'#b44943',owner);
+  animalPart(g,.04,.05,.04,.31,1.17,-.09,dark,owner);
+  animalPart(g,.04,.05,.04,.31,1.17,.09,dark,owner);
+ }
+ const legColor=kind==='chicken'?'#d89a32':kind==='sheep'?'#716d68':kind==='pig'?'#b8797a':kind==='rabbit'?'#8f7158':kind==='deer'?'#715039':kind==='fox'?'#693b2c':'#57483d';
+ for(const x of [-.29,.29])for(const z of [-.20,.20]){
+  const leg=animalPart(g,.14,.42,.14,x,.25,z,legColor,owner);legs.push(leg);
+ }
+ if(kind==='sheep'){
+  // Small fleece tufts soften the sheep silhouette.
+  for(const [x,y,z] of [[-.27,1.19,-.22],[-.27,1.19,.22],[.1,1.19,-.25],[.1,1.19,.25],[-.30,.72,0]]){
+   animalPart(g,.19,.16,.17,x,y,z,'#f5f2e9',owner);
+  }
+ }
+ if(kind==='chicken'){
+  animalPart(g,.07,.28,.07,.04,.20,0,'#d89a32',owner);
+ }
+ if(kind==='rabbit'){
+  animalPart(g,.18,.18,.18,-.35,.76,0,'#eee9e2',owner);
+ }
+ if(kind==='fox'){
+  animalPart(g,.44,.18,.18,-.57,.79,0,'#c56e35',owner);
+ }
+ g.userData.legs=legs;g.userData.kind=kind;
+ return g;
+}
+function spawnAnimal(kind,x,z,ck){
+ if(animals.length>=22||isWaterArea(x,z))return null;
+ const owner={kind,x,z,chunkKey:ck,health:kind==='chicken'?2:3,group:null,targetX:x,targetZ:z,wander:1+seeded(Math.floor(x),Math.floor(z),2201)*3,phase:seeded(Math.floor(z),Math.floor(x),2203)*6};
+ owner.group=makeAnimalModel(kind,owner);
+ owner.group.position.set(x,surfaceHeight(x,z)+.02,z);
+ scene.add(owner.group);animals.push(owner);return owner;
+}
+function spawnAnimalsInChunk(cx,cz){
+ const ck=chunkKey(cx,cz);if(animalChunks.has(ck))return;
+ animalChunks.add(ck);
+ const x0=cx*CHUNK_SIZE,z0=cz*CHUNK_SIZE;
+ if(cx===Math.floor(SPAWN_X/CHUNK_SIZE)&&cz===Math.floor(SPAWN_Z/CHUNK_SIZE)){
+  spawnAnimal('sheep',SPAWN_X+5,SPAWN_Z+4,ck);
+  spawnAnimal('sheep',SPAWN_X-5,SPAWN_Z+6,ck);
+ }
+ const count=seeded(cx,cz,2211)>.38?1:0;
+ for(let i=0;i<count&&animals.length<22;i++){
+  const x=x0+2+seeded(cx+i*17,cz,2213)*11;
+  const z=z0+2+seeded(cx,cz+i*19,2217)*11;
+  const biome=biomeAt(x,z);
+  if(isWaterArea(x,z)||biome.id==='desert'||biome.id==='yellowOrange')continue;
+  if(villageCentersNearChunk(cx,cz).some(v=>Math.hypot(x-v.x,z-v.z)<25))continue;
+  const r=seeded(cx+i*11,cz+i*7,2221);
+  const kind=r<.34?'sheep':r<.52?'cow':r<.68?'pig':r<.81?'chicken':r<.91?'rabbit':r<.97?'deer':'fox';
+  spawnAnimal(kind,x,z,ck);
+ }
+}
+function unloadAnimalsForChunk(ck){
+ for(let i=animals.length-1;i>=0;i--){
+  if(animals[i].chunkKey===ck){scene.remove(animals[i].group);animals.splice(i,1);}
+ }
+ animalChunks.delete(ck);
+}
+let animalTimer=0;
+function updateAnimals(dt){
+ animalTimer+=dt;
+ if(animalTimer<.12)return;
+ const step=animalTimer;animalTimer=0;
+ for(const a of animals){
+  a.phase+=step*4;
+  a.wander-=step;
+  const dx=a.targetX-a.x,dz=a.targetZ-a.z,dist=Math.hypot(dx,dz);
+  if(a.wander<=0||dist<.35){
+   a.wander=2.2+seeded(Math.floor(a.x*10),Math.floor(a.z*10),Math.floor(a.phase*10))*4;
+   const angle=seeded(Math.floor(a.x*13),Math.floor(a.z*17),Math.floor(a.phase*5))*Math.PI*2;
+   const range=1.5+seeded(Math.floor(a.z*9),Math.floor(a.x*9),Math.floor(a.phase*7))*3;
+   a.targetX=Math.max(1,Math.min(WORLD_SIZE-1,a.x+Math.cos(angle)*range));
+   a.targetZ=Math.max(1,Math.min(WORLD_SIZE-1,a.z+Math.sin(angle)*range));
+   if(isWaterArea(a.targetX,a.targetZ)||Math.abs(surfaceHeight(a.targetX,a.targetZ)-surfaceHeight(a.x,a.z))>1){
+    a.targetX=a.x;a.targetZ=a.z;
+   }
+  }else{
+   const speed=.45;
+   a.x+=dx/(dist||1)*speed*step;a.z+=dz/(dist||1)*speed*step;
+   a.group.rotation.y=Math.atan2(dx,dz);
+  }
+  a.group.position.set(a.x,surfaceHeight(a.x,a.z)+.02+Math.sin(a.phase)*.015,a.z);
+  const legs=a.group.userData.legs||[];
+  legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(a.phase+(i%2)*Math.PI)*.17;});
+ }
+}
+function removeAnimal(a){
+ scene.remove(a.group);
+ const idx=animals.indexOf(a);if(idx>=0)animals.splice(idx,1);
+ if(a.kind==='sheep'){addItem('wool',1+Math.floor(Math.random()*3));addItem('raw_mutton',1+Math.floor(Math.random()*2));}
+ if(a.kind==='cow'){addItem('raw_beef',1+Math.floor(Math.random()*2));addItem('leather',1+Math.floor(Math.random()*2));}
+ if(a.kind==='pig')addItem('raw_pork',1+Math.floor(Math.random()*2));
+ if(a.kind==='chicken'){addItem('raw_chicken',1);addItem('feather',1+Math.floor(Math.random()*2));}
+ if(a.kind==='rabbit'){addItem('raw_rabbit',1);addItem('rabbit_hide',1);}
+ if(a.kind==='deer'){addItem('raw_venison',1+Math.floor(Math.random()*2));addItem('deer_hide',1);}
+ if(a.kind==='fox')addItem('fox_fur',1);
+ notify(`${a.kind.toUpperCase()} drops collected`);
+}
+function tryAttackAnimal(){
+ const stack=inventory[activeHotbar];
+ const isSword=stack&&/sword/.test(stack.type);
+ const candidates=animals.flatMap(a=>a.group.children);
+ if(!candidates.length)return false;
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hit=raycaster.intersectObjects(candidates,false).find(h=>h.distance<5.5);
+ if(!hit)return false;
+ const a=hit.object.userData.animal;
+ if(!a)return false;
+ if(!isSword){notify('Equip a sword to attack animals');return true;}
+ a.health-=stack.type==='diamond_sword'?3:(/^(stone|iron)_sword$/.test(stack.type)?2:1);
+ if(a.health<=0)removeAnimal(a);else notify(`${a.kind.toUpperCase()} hit`);
+ return true;
+}
+
+
+const plantGeometry=new THREE.ConeGeometry(.075,.34,4);
+const flowerGeometry=new THREE.SphereGeometry(.09,6,5);
+const plantMaterials={
+ green:new THREE.MeshLambertMaterial({color:0x4f9b3c}),
+ light:new THREE.MeshLambertMaterial({color:0x77b94c}),
+ yellow:new THREE.MeshLambertMaterial({color:0xf2d15d}),
+ pink:new THREE.MeshLambertMaterial({color:0xe98ab4}),
+ white:new THREE.MeshLambertMaterial({color:0xf0eadb})
+};
+function buildChunkDecor(chunk){
+ if(chunk.decorGroup){scene.remove(chunk.decorGroup);}
+ const group=new THREE.Group(),x0=chunk.cx*CHUNK_SIZE,z0=chunk.cz*CHUNK_SIZE;
+ for(let x=x0;x<x0+CHUNK_SIZE;x++)for(let z=z0;z<z0+CHUNK_SIZE;z++){
+  if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE||isWaterArea(x+.5,z+.5))continue;
+  const biome=biomeAt(x,z);
+  if(!['plains','darkBrownForest','lightBrownForest','pinkForest','orangeForest'].includes(biome.id))continue;
+  const roll=seeded(x,z,2401);
+  if(roll>.015)continue;
+  const h=surfaceHeight(x,z)+.02;
+  const isFlower=seeded(x,z,2407)>.70;
+  const flowerColor=biome.id==='pinkForest'?'pink':seeded(x,z,2411)>.55?'yellow':'white';
+  for(let n=0;n<3;n++){
+   const blade=new THREE.Mesh(plantGeometry,plantMaterials[biome.id==='pinkForest'?'light':'green']);
+   blade.position.set(x+.25+seeded(x+n,z,2413)*.5,h+.16,z+.25+seeded(z+n,x,2417)*.5);
+   blade.rotation.z=(seeded(x+n,z,2423)-.5)*.45;
+   blade.rotation.x=(seeded(z+n,x,2429)-.5)*.45;
+   group.add(blade);
+  }
+  if(isFlower){
+   const flower=new THREE.Mesh(flowerGeometry,plantMaterials[flowerColor]);
+   flower.position.set(x+.5,h+.38,z+.5);group.add(flower);
+  }
+ }
+ if(group.children.length){scene.add(group);chunk.decorGroup=group;}
+}
+
+
+// ---------------------------------------------------------------------------
+// Villages, loot chests and villagers. Layout is deterministic per 8,192-block
+// region, so structures line up across chunk borders and are generated only
+// when the player loads nearby chunks.
+const VILLAGE_GRID=8192;
+const villagers=[];
+const villagerChunks=new Set();
+const lootedChests=new Set();
+try{
+ const saved=JSON.parse(localStorage.getItem('blockmania_looted_chests_v1')||'[]');
+ if(Array.isArray(saved))saved.forEach(k=>lootedChests.add(k));
+}catch(_){}
+function villageCentersNearChunk(cx,cz){
+ const x0=cx*CHUNK_SIZE,z0=cz*CHUNK_SIZE;
+ const gx=Math.floor((x0+8)/VILLAGE_GRID),gz=Math.floor((z0+8)/VILLAGE_GRID);
+ const out=[];
+ for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){
+  const tx=gx+ox,tz=gz+oz;
+  const forced=tx===Math.floor((WORLD_CENTER+20)/VILLAGE_GRID)&&tz===Math.floor((WORLD_CENTER+18)/VILLAGE_GRID);
+  if(!forced&&seeded(tx,tz,3501)>.075)continue;
+  const vx=forced?WORLD_CENTER+20:tx*VILLAGE_GRID+VILLAGE_GRID*(.25+seeded(tx,tz,3503)*.5);
+  const vz=forced?WORLD_CENTER+18:tz*VILLAGE_GRID+VILLAGE_GRID*(.25+seeded(tx,tz,3507)*.5);
+  if(Math.abs(vx-(x0+8))>62||Math.abs(vz-(z0+8))>62)continue;
+  const biome=biomeAt(vx,vz);
+  if(!['plains','lightBrownForest','birchForest','birchGrove','savanna','flowerMeadow'].includes(biome.id))continue;
+  if(isWaterArea(vx,vz))continue;
+  out.push({id:`${tx}:${tz}`,x:Math.floor(vx),z:Math.floor(vz)});
+ }
+ return out;
+}
+function generateVillageInChunk(cx,cz,addGenerated,replaceGenerated){
+ const centers=villageCentersNearChunk(cx,cz);
+ for(const village of centers){
+  const houses=[[-13,-10],[12,-10],[-13,12],[12,12]];
+  for(let hi=0;hi<houses.length;hi++){
+   const [ox,oz]=houses[hi],hx=village.x+ox,hz=village.z+oz;
+   const base=surfaceHeight(hx,hz);
+   // Seven-by-seven timber cottages with a raised plank floor, windows and a
+   // compact layered roof. Block coordinates are clipped by addGenerated.
+   for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+    addGenerated(hx+dx,base+1,hz+dz,'planks');
+    const edge=Math.abs(dx)===3||Math.abs(dz)===3;
+    if(!edge)continue;
+    for(let dy=2;dy<=4;dy++){
+     let block='planks';
+     if(Math.abs(dx)===3&&Math.abs(dz)===3)block=hi%2===0?'wood_birch':'wood';
+     if(dy===3&&((Math.abs(dx)===3&&Math.abs(dz)===1)||(Math.abs(dz)===3&&Math.abs(dx)===1)))block='glass';
+     if(dz===-3&&dx===0)continue;
+     addGenerated(hx+dx,base+dy,hz+dz,block);
+    }
+   }
+   // Simple pitched roof in two tiers.
+   for(let dx=-4;dx<=4;dx++){
+    addGenerated(hx+dx,base+5,hz-3,'slab');
+    addGenerated(hx+dx,base+5,hz+3,'slab');
+    if(Math.abs(dx)<=2){
+     addGenerated(hx+dx,base+6,hz-2,'slab');
+     addGenerated(hx+dx,base+6,hz+2,'slab');
+    }
+   }
+   // Door opening and its two voxel halves.
+   addGenerated(hx,base+2,hz-3,'door_bottom_z');
+   addGenerated(hx,base+3,hz-3,'door_top_z');
+   // Interior furniture and a loot chest.
+   addGenerated(hx+2,base+2,hz+1,'bed');
+   addGenerated(hx-1,base+2,hz+1,'chest');
+  }
+  // A stone well and a compact path network at the village centre.
+  const wy=surfaceHeight(village.x,village.z);
+  for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+   if(Math.max(Math.abs(dx),Math.abs(dz))===2){
+    addGenerated(village.x+dx,wy+1,village.z+dz,'stone');
+    addGenerated(village.x+dx,wy+2,village.z+dz,'stone');
+   }
+  }
+  for(let t=-16;t<=16;t++){
+   const px=village.x+t,pz=village.z;
+   replaceGenerated(px,surfaceHeight(px,pz),pz,'path');
+   const qx=village.x,qz=village.z+t;
+   replaceGenerated(qx,surfaceHeight(qx,qz),qz,'path');
+  }
+ }
+}
+function makeVillagerModel(owner){
+ const g=new THREE.Group(),skin=animalMaterial('#b98662'),robe=animalMaterial('#796b9b');
+ const dark=animalMaterial('#302824'),white=animalMaterial('#eee8dd');
+ const part=(w,h,d,x,y,z,mat)=>{
+  const m=new THREE.Mesh(animalGeometry(w,h,d),mat);m.position.set(x,y,z);m.userData.villager=owner;g.add(m);return m;
+ };
+ part(.58,.68,.40,0,.82,0,robe);
+ part(.43,.43,.42,0,1.34,0,skin);
+ part(.18,.23,.22,.30,1.30,0,skin); // long villager nose
+ part(.06,.06,.04,.16,1.40,-.20,dark);
+ part(.06,.06,.04,.16,1.40,.20,dark);
+ part(.10,.28,.12,-.36,.91,0,robe);
+ part(.10,.28,.12,.36,.91,0,robe);
+ part(.18,.52,.18,-.18,.26,0,dark);
+ part(.18,.52,.18,.18,.26,0,dark);
+ part(.48,.13,.46,0,1.62,0,dark); // simple cap
+ g.userData.kind='villager';
+ return g;
+}
+function spawnVillagersInChunk(cx,cz){
+ const ck=chunkKey(cx,cz);
+ if(villagerChunks.has(ck))return;
+ villagerChunks.add(ck);
+ for(const v of villageCentersNearChunk(cx,cz)){
+  const positions=[[v.x+1,v.z+2],[v.x-3,v.z+3]];
+  positions.forEach(([x,z],i)=>{
+   if(Math.floor(x/CHUNK_SIZE)!==cx||Math.floor(z/CHUNK_SIZE)!==cz)return;
+   const owner={x,z,homeX:v.x,homeZ:v.z,chunkKey:ck,phase:seeded(x,z,3511)*6,wander:1.5,targetX:x,targetZ:z,group:null};
+   owner.group=makeVillagerModel(owner);
+   owner.group.position.set(x,surfaceHeight(x,z)+.02,z);
+   scene.add(owner.group);villagers.push(owner);
+  });
+ }
+}
+function unloadVillagersForChunk(ck){
+ for(let i=villagers.length-1;i>=0;i--){
+  if(villagers[i].chunkKey===ck){scene.remove(villagers[i].group);villagers.splice(i,1);}
+ }
+ villagerChunks.delete(ck);
+}
+let villagerTimer=0;
+function updateVillagers(dt){
+ villagerTimer+=dt;if(villagerTimer<.2)return;
+ const step=villagerTimer;villagerTimer=0;
+ for(const v of villagers){
+  v.phase+=step*2.7;v.wander-=step;
+  const dx=v.targetX-v.x,dz=v.targetZ-v.z,dist=Math.hypot(dx,dz);
+  if(v.wander<=0||dist<.3){
+   v.wander=3+seeded(Math.floor(v.x),Math.floor(v.z),Math.floor(v.phase*11))*5;
+   const a=seeded(Math.floor(v.z*7),Math.floor(v.x*9),Math.floor(v.phase*13))*Math.PI*2;
+   v.targetX=v.homeX+Math.cos(a)*(2+seeded(Math.floor(v.x),Math.floor(v.z),3517)*5);
+   v.targetZ=v.homeZ+Math.sin(a)*(2+seeded(Math.floor(v.z),Math.floor(v.x),3521)*5);
+   if(isWaterArea(v.targetX,v.targetZ)){v.targetX=v.x;v.targetZ=v.z;}
+  }else{
+   v.x+=dx/(dist||1)*.26*step;v.z+=dz/(dist||1)*.26*step;
+   v.group.rotation.y=Math.atan2(dx,dz);
+  }
+  v.group.position.set(v.x,surfaceHeight(v.x,v.z)+.02+Math.sin(v.phase)*.012,v.z);
+ }
+}
+function openVillageChest(x,y,z){
+ const k=key(x,y,z);
+ if(lootedChests.has(k)){notify('This chest has already been looted');return true;}
+ const drops=[
+  ['bread',2+Math.floor(seeded(x,y+z,3601)*3)],
+  ['emerald',1+Math.floor(seeded(x+z,y,3607)*3)],
+  ['raw_iron',2+Math.floor(seeded(z,y+x,3611)*3)],
+  ['coal',3+Math.floor(seeded(x-y,z,3613)*4)],
+  ['arrows',2+Math.floor(seeded(x,z+y,3617)*4)]
+ ];
+ const chosen=drops[Math.floor(seeded(x+z,y,3623)*drops.length)];
+ if(!canFitItem(chosen[0],chosen[1])){notify('Inventory full — make room before looting');return true;}
+ addItem(chosen[0],chosen[1]);
+ lootedChests.add(k);
+ try{localStorage.setItem('blockmania_looted_chests_v1',JSON.stringify([...lootedChests]));}catch(_){}
+ notify(`Chest loot: ${chosen[1]} ${ITEM_META[chosen[0]]?.name||chosen[0]}`);
+ return true;
+}
+function interactVillager(){
+ if(!villagers.length)return false;
+ const candidates=villagers.flatMap(v=>v.group.children);
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hit=raycaster.intersectObjects(candidates,false).find(h=>h.distance<5.5);
+ if(!hit)return false;
+ const villager=hit.object.userData.villager;
+ if(!villager)return false;
+ const emeralds=inventory.reduce((n,it)=>n+(it&&it.type==='emerald'?it.count:0),0);
+ if(emeralds>=3&&canFitItem('iron_pickaxe',1)){
+  consumeMatching(t=>t==='emerald',3);addItem('iron_pickaxe',1);
+  notify('Villager trade: 3 Emeralds → Iron Pickaxe');
+ }else if(emeralds>=1&&canFitItem('bread',3)){
+  consumeMatching(t=>t==='emerald',1);addItem('bread',3);
+  notify('Villager trade: 1 Emerald → 3 Bread');
+ }else notify('Villager: I trade bread or tools for emeralds.');
+ return true;
+}
+
+function pixelTexture(kind,face){
+ // A 4x4 atlas gives every block a deterministic texture variant instead of
+ // stamping the exact same 32px pattern onto every cube.
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const g=c.getContext('2d');
+ const palettes={
+  grass:['#659e45','#79b956','#4f873b','#91ca63'],
+  dark_grass:['#514735','#756548','#332f26','#98805b'],
+  light_grass:['#b58a55','#d5ad70','#8d663f','#e3c78a'],
+  pink_grass:['#cf78a5','#f09bc6','#914b76','#ffc0dc'],
+  orange_grass:['#b96a32','#e18b3e','#85451f','#f2b05a'],
+  snow:['#e4f1f6','#ffffff','#b5d0dc','#d8eaf2'],
+  sand:['#c5a15b','#e1c27e','#a98443','#f0d99b'],
+  yellow_ground:['#c89b25','#f0c94e','#98721a','#ffe17b'],
+  purple_ground:['#7650a8','#a17bd1','#4e347a','#c5a4ea'],
+  dirt:['#805033','#a66b43','#70442d','#c18450'],
+  dirt_dark:['#493326','#624432','#30251f','#876044'],
+  dirt_light:['#98734c','#b99162','#765638','#d1ad7a'],
+  dirt_pink:['#795064','#a66f88','#58394b','#cf9ab0'],
+  dirt_orange:['#89502b','#b66d38','#63391f','#d99350'],
+  dark_dirt:['#594333','#795b43','#3f3026','#987253'],
+  light_dirt:['#8b6748','#b08a62','#6f5038','#c6a17a'],
+  pink_dirt:['#80505e','#a96f7e','#603b4a','#c28a98'],
+  orange_dirt:['#89512f','#b87543','#673b25','#d49458'],
+  stone:['#7d878a','#a4adae','#697477','#c0c8c6'],
+  wood:['#80502b','#a16a38','#613b24','#bd8950'],
+  planks:['#a87543','#c28c52','#80502f','#dfad70'],
+  slab:['#a87543','#c28c52','#80502f','#dfad70'],
+  door:['#80502b','#a16a38','#613b24','#bd8950'],
+  crafter:['#80502b','#b07a45','#4b2d1b','#d7a15e'],
+  leaves:['#286d35','#367f3b','#438f43','#205d30'],
+  wood_dark:['#3c281e','#62412d','#241a16','#8b6041'],
+  leaves_dark:['#3c2b20','#65432d','#211a16','#906143'],
+  wood_light:['#9a7045','#c69a64','#705034','#e0ba7c'],
+  leaves_light:['#9b7449','#c59a62','#755234','#e6c68b'],
+  wood_pink:['#8f4d6d','#c47b9e','#60354e','#e3a4bf'],
+  leaves_pink:['#c85c98','#ed91bf','#98416f','#ffc2dc'],
+  wood_orange:['#9b4f20','#d17a32','#693615','#f0aa55'],
+  leaves_orange:['#c45d20','#ed8c32','#873b18','#ffc05e'],
+  deepstone:['#343b43','#505961','#262d34','#69737b'],
+  coal_ore:['#626a6b','#343c42','#242b31','#92999a'],
+  copper_ore:['#807d70','#b9784a','#4e5e5e','#d39a67'],
+  iron_ore:['#777d80','#b5a18e','#465258','#d1c4b5'],
+  gold_ore:['#8e805d','#e3c04b','#635638','#ffdf77'],
+  redstone_ore:['#57474a','#a93e43','#312d34','#df6865'],
+  diamond_ore:['#557c86','#6ad9e3','#324c60','#b0f5f4'],
+  emerald_ore:['#536b59','#24a86b','#34493d','#8ce3a2'],
+  glass:['#8ccfe7','#d7f5ff','#5aa9ce','#e8fbff'],
+  chest:['#8c5428','#c38a43','#4f2c18','#e0b56d'],
+  path:['#a88753','#c8aa77','#795a36','#ddc18d'],
+  torch:['#8b582d','#f2bd55','#5a341c','#fff0a0'],
+  wood_birch:['#c7b27c','#e4d59a','#8e7c56','#f3e5b4'],
+  leaves_birch:['#6d9d4c','#a8c96c','#4f7a3d','#c2dc86'],
+  wood_redwood:['#713a2a','#a95836','#44271f','#d18455'],
+  leaves_redwood:['#28583b','#3b8051','#1c402e','#579b65'],
+  wood_jungle:['#825c35','#b88a4d','#4d3928','#d8b576'],
+  leaves_jungle:['#237447','#2f9854','#145735','#62b86b'],
+  wood_acacia:['#9a5832','#cc8150','#613a27','#e7a36a'],
+  leaves_acacia:['#637d38','#8da94b','#42572d','#b7c86d'],
+  wood_swamp:['#493d2d','#716044','#302a23','#9e865d'],
+  leaves_swamp:['#2c6041','#427d50','#1d422f','#6c9d5a'],
+  bed:['#a84f56','#d5d1c5','#713b45','#f0e5d6'],
+  bedrock:['#30343a','#454a50','#20252b','#596067']
+ };
+ const pal=palettes[kind]||palettes.grass;
+ const kindSalt={grass:11,dirt:23,dark_dirt:27,light_dirt:29,pink_dirt:31,orange_dirt:33,stone:37,wood:49,leaves:61,bedrock:73}[kind]||5;
+ for(let tileY=0;tileY<4;tileY++)for(let tileX=0;tileX<4;tileX++){
+  let state=(kindSalt*7919+(tileX+tileY*4+1)*104729+(face==='top'?17:face==='bottom'?31:43))>>>0;
+  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  g.save();g.translate(tileX*32,tileY*32);
+  g.fillStyle=pal[0];g.fillRect(0,0,32,32);
+  for(let i=0;i<210;i++){
+   g.globalAlpha=.16+rand()*.42;
+   g.fillStyle=pal[1+Math.floor(rand()*(pal.length-1))];
+   const size=1+Math.floor(rand()*3);
+   g.fillRect(Math.floor(rand()*32),Math.floor(rand()*32),size,size);
+  }
+  g.globalAlpha=1;
+  if(kind==='grass'||kind.endsWith('_grass')){
+   if(face==='top'){
+    // Fine grass pixels, small darker patches and occasional clover-like flecks.
+    for(let i=0;i<115;i++){
+     g.fillStyle=i%4===0?pal[2]:i%3===0?pal[3]:pal[1];
+     const x=Math.floor(rand()*31),y=Math.floor(rand()*31);
+     g.fillRect(x,y,1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+    }
+    for(let i=0;i<5;i++){
+     const x=2+Math.floor(rand()*27),y=2+Math.floor(rand()*27);
+     g.fillStyle=pal[3];g.fillRect(x,y,1,3);g.fillRect(x-1,y+1,3,1);
+    }
+   }else if(face==='side'){
+    // Soil under the turf, with an irregular grassy edge and fine root pixels.
+    g.fillStyle=kind==='grass'?'#80563a':pal[2];g.fillRect(0,5,32,27);
+    for(let i=0;i<42;i++){
+     g.fillStyle=i%2?pal[2]:pal[1];
+     g.fillRect(Math.floor(rand()*32),8+Math.floor(rand()*23),1+Math.floor(rand()*2),1+Math.floor(rand()*3));
+    }
+    g.beginPath();g.moveTo(0,0);g.lineTo(32,0);
+    for(let x=32;x>=0;x-=4)g.lineTo(x,4+Math.floor(rand()*4));
+    g.closePath();g.fillStyle=pal[0];g.fill();
+    for(let i=0;i<28;i++){
+     g.fillStyle=i%3?pal[1]:pal[2];
+     const x=Math.floor(rand()*32),y=Math.floor(rand()*7);
+     g.fillRect(x,y,1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+    }
+    for(let i=0;i<10;i++){
+     g.fillStyle=i%2?pal[2]:pal[3];
+     const x=Math.floor(rand()*32),y=8+Math.floor(rand()*10);
+     g.fillRect(x,y,1,2+Math.floor(rand()*3));
+    }
+   }
+  }
+  if(kind.startsWith('dirt')||kind.endsWith('_dirt')){
+   // Small soil grains with occasional larger clods, but no high-contrast blobs.
+   for(let i=0;i<45;i++){
+    g.fillStyle=i%3?'#68452f':i%2?'#d09a61':'#b77b4e';
+    g.fillRect(Math.floor(rand()*31),Math.floor(rand()*31),1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+   }
+   for(let i=0;i<3;i++){
+    g.strokeStyle='#70472f';g.lineWidth=1;g.beginPath();
+    const x=rand()*26,y=rand()*26;g.moveTo(x,y);g.lineTo(x+2+rand()*3,y+2+rand()*3);g.stroke();
+   }
+  }
+  if(kind==='stone'){
+   // Mostly fine mineral grain, with a few restrained cracks and mineral flecks.
+   for(let i=0;i<30;i++){
+    g.fillStyle=i%4===0?'#c1c8c5':i%3===0?'#667276':'#929c9d';
+    g.fillRect(Math.floor(rand()*31),Math.floor(rand()*31),1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+   }
+   for(let i=0;i<3;i++){
+    const x=3+rand()*25,y=3+rand()*25;
+    g.strokeStyle='#626d70';g.lineWidth=1;g.beginPath();
+    g.moveTo(x,y);g.lineTo(x+1+rand()*2,y+2+rand()*2);g.lineTo(x+rand()*2,y+4+rand()*2);g.stroke();
+   }
+   if(rand()>.58){g.fillStyle='#b8c1bd';g.fillRect(4+Math.floor(rand()*22),4+Math.floor(rand()*22),1,1);}
+  }
+  if(kind.startsWith('wood')){
+   if(face==='top'||face==='bottom'){
+    g.fillStyle=pal[1];g.fillRect(0,0,32,32);
+    g.strokeStyle=pal[2];g.lineWidth=2;g.strokeRect(2,2,28,28);g.strokeRect(7,7,18,18);g.strokeRect(12,12,8,8);
+    g.fillStyle=pal[3];g.fillRect(14+Math.floor(rand()*2),14+Math.floor(rand()*2),3,3);
+   }else{
+    for(let x=2;x<32;x+=5+Math.floor(rand()*3)){
+     g.fillStyle=pal[2];g.fillRect(x,0,1+Math.floor(rand()*2),32);
+     g.fillStyle=pal[1];g.fillRect(x+2,0,1,32);
+    }
+    for(let i=0;i<3;i++){
+     const x=4+rand()*24,y=rand()*32;
+     g.strokeStyle=pal[2];g.lineWidth=1;g.beginPath();g.ellipse(x,y,1.5,2+rand()*2,0,0,Math.PI*2);g.stroke();
+    }
+   }
+  }
+  if(kind==='planks'||kind==='slab'){
+   // Clear, readable wooden boards with alternating grain and dark seams.
+   const boardH=kind==='slab'?8:8;
+   for(let y=0;y<32;y+=boardH){
+    g.fillStyle=pal[2];g.fillRect(0,y,32,1);
+    g.fillStyle=pal[1];g.fillRect(1,y+1,30,1);
+    for(let x=2+(Math.floor(y/boardH)%2)*5;x<32;x+=11){
+     g.fillStyle=pal[2];g.fillRect(x,y+2,1,4);
+     g.fillStyle=pal[3];g.fillRect(x+1,y+3,3,1);
+    }
+   }
+   for(let i=0;i<9;i++){
+    const x=2+Math.floor(rand()*27),y=2+Math.floor(rand()*28);
+    g.fillStyle=i%2?pal[1]:pal[3];g.fillRect(x,y,2+Math.floor(rand()*3),1);
+   }
+  }
+  if(kind==='crafter'){
+   if(face==='top'){
+    g.fillStyle=pal[2];g.fillRect(1,1,30,30);
+    g.fillStyle=pal[1];g.fillRect(3,3,26,26);
+    g.fillStyle='#59402c';g.fillRect(7,7,18,18);
+    g.fillStyle='#d2a36a';
+    for(let gy=0;gy<3;gy++)for(let gx=0;gx<3;gx++)g.fillRect(8+gx*6,8+gy*6,4,4);
+    g.fillStyle=pal[3];g.fillRect(2,2,28,2);g.fillRect(2,2,2,28);
+   }else{
+    g.fillStyle=pal[2];g.fillRect(0,0,32,32);
+    g.fillStyle=pal[0];g.fillRect(0,4,32,24);
+    for(let y=7;y<29;y+=7){g.fillStyle=pal[2];g.fillRect(0,y,32,1);}
+    g.fillStyle=pal[3];g.fillRect(2,5,28,2);
+    g.fillStyle=pal[1];g.fillRect(4,10,3,16);g.fillRect(25,10,3,16);
+   }
+  }
+  if(kind==='door'){
+   // Framed wooden door: outer rails, inset panels, cross braces and handle.
+   g.fillStyle=pal[2];g.fillRect(2,0,2,32);g.fillRect(28,0,2,32);
+   g.fillStyle=pal[1];g.fillRect(5,0,2,32);g.fillRect(25,0,2,32);
+   g.fillStyle=pal[0];g.fillRect(8,3,16,11);g.fillRect(8,18,16,11);
+   g.strokeStyle=pal[2];g.lineWidth=1;g.strokeRect(8.5,3.5,15,10);g.strokeRect(8.5,18.5,15,10);
+   g.fillStyle=pal[3];g.fillRect(11,6,10,1);g.fillRect(11,21,10,1);
+   g.fillStyle='#d9b46c';g.fillRect(23,15,2,3);
+  }
+  if(kind.startsWith('leaves')){
+   for(let i=0;i<78;i++){
+    const shades=[pal[2],pal[0],pal[1],pal[3],pal[2]];
+    g.fillStyle=shades[Math.floor(rand()*shades.length)];
+    const x=Math.floor(rand()*31),y=Math.floor(rand()*31);
+    g.fillRect(x,y,1+Math.floor(rand()*3),1+Math.floor(rand()*3));
+   }
+   for(let i=0;i<5;i++){
+    g.fillStyle=pal[3];g.fillRect(Math.floor(rand()*31),Math.floor(rand()*31),1,1);
+   }
+   for(let i=0;i<3;i++){
+    g.fillStyle=pal[2];g.fillRect(Math.floor(rand()*30),Math.floor(rand()*30),1,1);
+   }
+  }
+  if(kind==='snow'||kind==='sand'||kind==='yellow_ground'||kind==='purple_ground'){
+   for(let i=0;i<48;i++){
+    g.fillStyle=i%4===0?pal[3]:i%3===0?pal[2]:pal[1];
+    const x=Math.floor(rand()*31),y=Math.floor(rand()*31);
+    g.fillRect(x,y,1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+   }
+   if(kind==='snow'){
+    for(let i=0;i<7;i++){g.fillStyle='#ffffff';g.fillRect(Math.floor(rand()*30),Math.floor(rand()*30),2,1);}
+   }else if(kind==='purple_ground'){
+    for(let i=0;i<5;i++){g.fillStyle='#d8baff';g.fillRect(Math.floor(rand()*29),Math.floor(rand()*29),2,2);}
+   }else if(kind==='yellow_ground'){
+    for(let i=0;i<4;i++){g.fillStyle='#ffe994';g.fillRect(Math.floor(rand()*29),Math.floor(rand()*29),2,2);}
+   }
+  }
+  if(kind==='bedrock'){
+   g.strokeStyle='#171b20';g.lineWidth=1;
+   for(let i=0;i<7;i++){
+    g.beginPath();g.moveTo(rand()*32,rand()*32);g.lineTo(rand()*32,rand()*32);g.stroke();
+   }
+   for(let i=0;i<13;i++){
+    g.fillStyle='#737a80';g.fillRect(Math.floor(rand()*30),Math.floor(rand()*30),1+Math.floor(rand()*2),1+Math.floor(rand()*2));
+   }
+  }
+
+  // Extra material-specific pixel detailing. Every mark is generated from
+  // this tile's seeded random stream, so chunk rebuilds remain deterministic.
+  if(kind==='stone'){
+   for(let i=0;i<5;i++){
+    const x=3+Math.floor(rand()*25),y=3+Math.floor(rand()*25);
+    g.fillStyle=i%2?'#596467':'#d0d5d1';g.fillRect(x,y,2,1);
+    g.fillStyle=i%2?'#b4bfbb':'#596467';g.fillRect(x+1,y+1,1,2);
+   }
+   if(rand()>.35){g.fillStyle='#8c9998';g.fillRect(5+Math.floor(rand()*20),5+Math.floor(rand()*20),3,1);}
+  }
+  if(kind==='grass'||kind.endsWith('_grass')){
+   if(face==='top'){
+    for(let i=0;i<10;i++){
+     const x=1+Math.floor(rand()*29),y=1+Math.floor(rand()*29);
+     g.fillStyle=i%3===0?pal[2]:pal[3];g.fillRect(x,y,1,3);
+     g.fillStyle=pal[0];g.fillRect(x+1,y+1,2,1);
+    }
+   }else if(face==='side'){
+    for(let i=0;i<5;i++){
+     const x=Math.floor(rand()*30),y=10+Math.floor(rand()*18);
+     g.fillStyle='#4f3829';g.fillRect(x,y,1,2+Math.floor(rand()*3));
+     g.fillStyle='#b17b4b';g.fillRect(x+1,y+1,1,1);
+    }
+   }
+  }
+  if(kind.startsWith('dirt')||kind.endsWith('_dirt')||kind==='dark_dirt'||kind==='light_dirt'){
+   for(let i=0;i<8;i++){
+    const x=1+Math.floor(rand()*29),y=1+Math.floor(rand()*29);
+    g.fillStyle=i%3===0?'#d4a276':i%2?'#573a2b':'#9a6947';
+    g.fillRect(x,y,1+Math.floor(rand()*2),1);
+    if(i%3===0){g.fillStyle='#493326';g.fillRect(x+1,y+1,1,1);}
+   }
+  }
+  if(kind.startsWith('wood')&&kind!=='wood'){
+   for(let i=0;i<4;i++){
+    const x=3+Math.floor(rand()*25),y=Math.floor(rand()*30);
+    g.fillStyle=pal[2];g.fillRect(x,y,1,3);
+    g.fillStyle=pal[3];g.fillRect(x+1,y+1,1,2);
+   }
+  }
+  if(kind==='wood'||kind.startsWith('wood_')){
+   if(face==='top'||face==='bottom'){
+    const cx=16+Math.floor(rand()*3)-1,cy=16+Math.floor(rand()*3)-1;
+    g.strokeStyle=pal[2];g.lineWidth=1;g.strokeRect(cx-4,cy-4,8,8);
+    g.strokeStyle=pal[3];g.strokeRect(cx-2,cy-2,4,4);
+   }else{
+    for(let i=0;i<3;i++){
+     const x=4+Math.floor(rand()*24),y=2+Math.floor(rand()*27);
+     g.fillStyle=pal[3];g.fillRect(x,y,2,1);
+     g.fillStyle=pal[2];g.fillRect(x+1,y+1,1,2);
+    }
+   }
+  }
+  if(kind==='planks'||kind==='slab'){
+   for(let i=0;i<4;i++){
+    const y=2+Math.floor(rand()*27),x=2+Math.floor(rand()*23);
+    g.fillStyle=pal[3];g.fillRect(x,y,4,1);
+    g.fillStyle=pal[2];g.fillRect(x+1,y+1,2,1);
+   }
+   g.fillStyle='#f0c58a';g.globalAlpha=.35;g.fillRect(1,1,30,1);g.globalAlpha=1;
+  }
+  if(kind==='door'){
+   // Hinges, grain, and a stronger recessed-panel rim.
+   g.fillStyle='#55402d';g.fillRect(5,5,1,8);g.fillRect(5,19,1,8);
+   g.fillStyle='#d5b16b';g.fillRect(6,6,1,3);g.fillRect(6,20,1,3);
+   g.fillStyle=pal[3];g.fillRect(10,14,12,1);g.fillRect(10,29,12,1);
+  }
+  if(kind==='crafter'){
+   if(face==='top'){
+    g.strokeStyle='#4a2d1b';g.lineWidth=1;
+    g.strokeRect(5,5,22,22);g.strokeRect(7,7,18,18);
+    g.fillStyle='#e2b879';g.fillRect(5,5,22,1);g.fillRect(5,5,1,22);
+    g.fillStyle='#382317';g.fillRect(9,9,14,1);g.fillRect(9,22,14,1);
+    for(let i=0;i<4;i++){
+     const x=4+Math.floor(rand()*24),y=4+Math.floor(rand()*24);
+     g.fillStyle='#e6c58e';g.fillRect(x,y,1,1);
+    }
+   }else{
+    // Framed side panels, corner pegs and dark workbench joinery.
+    g.fillStyle='#3b2417';g.fillRect(3,8,26,17);
+    g.fillStyle=pal[1];g.fillRect(5,10,22,13);
+    g.fillStyle=pal[2];g.fillRect(7,12,18,9);
+    g.fillStyle=pal[0];g.fillRect(8,13,16,7);
+    g.fillStyle='#d5a467';g.fillRect(3,7,26,2);g.fillRect(3,24,26,2);
+    g.fillStyle='#e1b979';
+    for(const x of [4,27])for(const y of [9,23])g.fillRect(x,y,2,2);
+    g.fillStyle='#392316';g.fillRect(14,11,4,1);g.fillRect(14,21,4,1);
+   }
+  }
+  if(kind.startsWith('leaves')){
+   // Tiny light-catching leaf tips and shadow pockets.
+   for(let i=0;i<12;i++){
+    const x=Math.floor(rand()*31),y=Math.floor(rand()*31);
+    g.fillStyle=i%3===0?pal[3]:pal[2];g.fillRect(x,y,1,1);
+    if(i%4===0){g.fillStyle=pal[1];g.fillRect(x+1,y,1,1);}
+   }
+  }
+  if(kind==='snow'||kind==='sand'||kind==='yellow_ground'||kind==='purple_ground'){
+   for(let i=0;i<7;i++){
+    const x=Math.floor(rand()*29),y=Math.floor(rand()*29);
+    g.fillStyle=pal[2];g.fillRect(x,y,2,1);
+    g.fillStyle=pal[3];g.fillRect(x+1,y+1,1,1);
+   }
+  }
+  // Subtle top/edge highlights make the pixel tiles read as tactile blocks.
+  if(face==='top'){
+   g.globalAlpha=.22;g.fillStyle='#ffffff';g.fillRect(1,1,30,1);g.fillRect(1,1,1,30);g.globalAlpha=1;
+  }else if(face==='side'){
+   g.globalAlpha=.16;g.fillStyle='#ffffff';g.fillRect(1,1,30,1);
+   g.globalAlpha=.18;g.fillStyle='#000000';g.fillRect(1,30,30,1);g.globalAlpha=1;
+  }
+  g.restore();
+ }
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;
+ t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+function blockMaterials(kind){
+ // Gentle directional face tints add readable voxel depth without costly real-time shadows.
+ const faceTints=[0xe4e8df,0xd0d9d0,0xffffff,0x9ca69e,0xdce3d8,0xc7d2c9];
+ const faceKinds=['side','side','top','bottom','side','side'];
+ return faceKinds.map((face,i)=>new THREE.MeshLambertMaterial({
+  map:pixelTexture(kind,face),color:faceTints[i]
+ }));
+}
+const typeOrder=['grass','dirt','dark_dirt','light_dirt','pink_dirt','orange_dirt','stone','deepstone','wood','leaves','bedrock','bed',
+ 'dark_grass','light_grass','pink_grass','orange_grass','snow','sand','yellow_ground','purple_ground',
+ 'dirt_dark','dirt_light','dirt_pink','dirt_orange',
+ 'wood_dark','leaves_dark','wood_light','leaves_light','wood_pink','leaves_pink','wood_orange','leaves_orange',
+ 'wood_birch','leaves_birch','wood_redwood','leaves_redwood','wood_jungle','leaves_jungle','wood_acacia','leaves_acacia','wood_swamp','leaves_swamp',
+ 'coal_ore','copper_ore','iron_ore','gold_ore','redstone_ore','diamond_ore','emerald_ore',
+ 'glass','chest','path','torch','planks','slab','door','crafter'];
+for(const type of typeOrder)mats[type]=blockMaterials(type);
+// Pack all block/face textures into one atlas and use one material per chunk.
+// This turns up to 36 material draw calls per chunk into a single draw call.
+const ATLAS_CELL=128,ATLAS_COLS=6,ATLAS_ROWS=typeOrder.length;
+const atlasCanvas=document.createElement('canvas');atlasCanvas.width=ATLAS_CELL*ATLAS_COLS;atlasCanvas.height=ATLAS_CELL*ATLAS_ROWS;
+const atlasCtx=atlasCanvas.getContext('2d');
+for(let ti=0;ti<typeOrder.length;ti++){
+ const type=typeOrder[ti];
+ for(let fi=0;fi<6;fi++){
+  const cell=ti*6+fi,material=mats[type][fi];
+  atlasCtx.drawImage(material.map.image,(cell%ATLAS_COLS)*ATLAS_CELL,Math.floor(cell/ATLAS_COLS)*ATLAS_CELL,ATLAS_CELL,ATLAS_CELL);
+  material.map.dispose();material.dispose();
+ }
+ mats[type]=[];
+}
+const atlasTexture=new THREE.CanvasTexture(atlasCanvas);
+atlasTexture.magFilter=THREE.NearestFilter;atlasTexture.minFilter=THREE.NearestFilter;atlasTexture.generateMipmaps=false;
+atlasTexture.wrapS=atlasTexture.wrapT=THREE.ClampToEdgeWrapping;atlasTexture.colorSpace=THREE.SRGBColorSpace;
+const blockAtlasMaterial=new THREE.MeshLambertMaterial({map:atlasTexture,vertexColors:true});
+const faceTints=[0xd0d9d0,0xd0d9d0,0xe4e8df,0x9ca69e,0xdce3d8,0xc7d2c9].map(hex=>new THREE.Color(hex));
+// Each visible block face is added to one shared chunk geometry.
+const faces=[
+ {n:[1,0,0],v:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]]},
+ {n:[-1,0,0],v:[[0,0,1],[0,1,1],[0,1,0],[0,0,0]]},
+ {n:[0,1,0],v:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]},
+ {n:[0,-1,0],v:[[0,0,1],[0,0,0],[1,0,0],[1,0,1]]},
+ {n:[0,0,1],v:[[1,0,1],[1,1,1],[0,1,1],[0,0,1]]},
+ {n:[0,0,-1],v:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]}
+];
+const tri=[0,1,2,0,2,3];
+
+const typeIndex=new Map(typeOrder.map((type,i)=>[type,i]));
+// High-contrast blue water is rendered separately from the voxel atlas so it
+// remains clearly visible on mobile screens and never inherits grass tint.
+const waterMaterial=new THREE.MeshBasicMaterial({
+ color:0x168bd8,transparent:true,opacity:.78,
+ side:THREE.DoubleSide,depthWrite:true
+});
+
+function buildChunkMesh(chunk){
+ for(const mesh of chunk.meshes){scene.remove(mesh);mesh.geometry.dispose();}
+ chunk.meshes=[];
+ if(chunk.waterMesh){scene.remove(chunk.waterMesh);chunk.waterMesh.geometry.dispose();chunk.waterMesh=null;}
+ const positions=[],normals=[],uvs=[],colors=[];
+ for(const voxelKey of chunk.voxelKeys){
+  const [x,y,z]=voxelKey.split(',').map(Number);
+  const type=voxelMap.get(voxelKey);if(!type)continue;
+  const textureType=type.startsWith('door_')?'door':type;
+  const ti=typeIndex.get(textureType);if(ti===undefined)continue;
+  let bounds={min:[0,0,0],max:[1,1,1]};
+  if(type==='slab')bounds.max[1]=.5;
+  if(type==='bed')bounds={min:[0,0,0],max:[1,.42,1]};
+  if(type==='torch')bounds={min:[.40,0,.40],max:[.60,.78,.60]};
+  if(type.startsWith('door_bottom')||type.startsWith('door_top')){
+   const alongX=type.endsWith('_x');
+   bounds=alongX?{min:[.41,0,0],max:[.59,1,1]}:{min:[0,0,.41],max:[1,1,.59]};
+  }
+  for(let fi=0;fi<faces.length;fi++){
+   const f=faces[fi],nx=x+f.n[0],ny=y+f.n[1],nz=z+f.n[2];
+   const neighbor=voxelAt(nx,ny,nz);
+   if(neighbor&&type!=='slab'&&!type.startsWith('door_')&&!String(neighbor).startsWith('door_'))continue;
+   const tint=faceTints[fi],cell=ti*6+fi;
+   for(const i of tri){
+    const v=f.v[i];
+    const px=bounds.min[0]+v[0]*(bounds.max[0]-bounds.min[0]);
+    const py=bounds.min[1]+v[1]*(bounds.max[1]-bounds.min[1]);
+    const pz=bounds.min[2]+v[2]*(bounds.max[2]-bounds.min[2]);
+    positions.push(x+px,y+py,z+pz);
+    normals.push(f.n[0],f.n[1],f.n[2]);
+    let localU,localV;
+    if(fi===0||fi===1){localU=v[2];localV=v[1];}
+    else if(fi===2||fi===3){localU=v[0];localV=v[2];}
+    else{localU=v[0];localV=v[1];}
+    const tile=Math.floor(seeded(x+fi*37,y+z*19,83)*16);
+    const pad=.5/128,span=.25-2*pad;
+    const cellU=(tile%4)*.25+pad+localU*span;
+    const atlasCanvasRow=Math.floor(cell/ATLAS_COLS);
+    const tileCanvasRow=Math.floor(tile/4);
+    const canvasV=atlasCanvasRow+tileCanvasRow*.25+pad+(1-localV)*span;
+    const atlasV=1-canvasV/ATLAS_ROWS;
+    uvs.push((cell%ATLAS_COLS+cellU)/ATLAS_COLS,atlasV);
+    colors.push(tint.r,tint.g,tint.b);
+   }
+  }
+ }
+ if(positions.length){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  g.computeBoundingSphere();
+  const mesh=new THREE.Mesh(g,blockAtlasMaterial);mesh.frustumCulled=true;mesh.userData={chunkKey:chunk.key};
+  scene.add(mesh);chunk.meshes.push(mesh);
+ }
+
+ // Build blue water surfaces for ponds and winding rivers in this chunk.
+ const waterPositions=[],waterColors=[];
+ const topColor=new THREE.Color(0x168bd8);
+ const edgeColor=new THREE.Color(0x0870b8);
+ const pushQuad=(a,b,c,d,color)=>{
+  for(const v of [a,b,c,a,c,d]){
+   waterPositions.push(v[0],v[1],v[2]);
+   waterColors.push(color.r,color.g,color.b);
+  }
+ };
+ const x0=chunk.cx*CHUNK_SIZE,z0=chunk.cz*CHUNK_SIZE;
+ for(let x=x0;x<x0+CHUNK_SIZE;x++)for(let z=z0;z<z0+CHUNK_SIZE;z++){
+  if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)continue;
+  const surface=waterSurfaceAt(x+.5,z+.5);
+  if(surface===null)continue;
+  const y=surface;
+  pushQuad([x,y,z],[x,y,z+1],[x+1,y,z+1],[x+1,y,z],topColor);
+
+ }
+ if(waterPositions.length){
+  const wg=new THREE.BufferGeometry();
+  wg.setAttribute('position',new THREE.Float32BufferAttribute(waterPositions,3));
+  wg.setAttribute('color',new THREE.Float32BufferAttribute(waterColors,3));
+  wg.computeVertexNormals();wg.computeBoundingSphere();
+  chunk.waterMesh=new THREE.Mesh(wg,waterMaterial);
+  chunk.waterMesh.frustumCulled=true;chunk.waterMesh.renderOrder=2;
+  scene.add(chunk.waterMesh);
+ }
+
+}
+function generateChunk(cx,cz){
+ const ck=chunkKey(cx,cz);if(chunks.has(ck))return chunks.get(ck);
+ const chunk={cx,cz,key:ck,voxelKeys:[],meshes:[]};chunks.set(ck,chunk);
+ const x0=cx*CHUNK_SIZE,z0=cz*CHUNK_SIZE;
+ for(let x=x0;x<x0+CHUNK_SIZE;x++)for(let z=z0;z<z0+CHUNK_SIZE;z++){
+  if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)continue;
+  const h=surfaceHeight(x,z);
+  const surfaceBiome=blendedBiomeChoice(x,z,83);
+  for(let y=WORLD_BOTTOM;y<=h;y++){
+   const type=baseTerrainType(x,y,z,h,surfaceBiome);
+   if(!type)continue;
+   const k=key(x,y,z);voxelMap.set(k,type);chunk.voxelKeys.push(k);
+  }
+ }
+ // Generate tree trunks and canopies from nearby tree centers so chunk edges join cleanly.
+ for(let tx=Math.max(0,x0-3);tx<Math.min(WORLD_SIZE,x0+CHUNK_SIZE+3);tx++){
+  for(let tz=Math.max(0,z0-3);tz<Math.min(WORLD_SIZE,z0+CHUNK_SIZE+3);tz++){
+   if(!treeAt(tx,tz))continue;
+   const biome=treeBiomeAt(tx,tz);
+   const h=surfaceHeight(tx,tz),trunk=treeTrunkHeight(tx,tz);
+   for(let y=h+1;y<=h+trunk;y++)addGenerated(tx,y,tz,biome.woodType||'wood');
+   // Forest trees keep their own bark and foliage palette through the transition belt.
+   for(let layer=-1;layer<=2;layer++)for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){
+    if(dx===0&&dz===0&&layer<=0)continue;
+    if(!treeLeafAt(tx,tz,dx,dz,layer))continue;
+    addGenerated(tx+dx,h+trunk-1+layer,tz+dz,biome.leavesType||'leaves');
+   }
+  }
+ }
+ // Spawn a few gentle animals in suitable loaded biomes.
+ spawnAnimalsInChunk(cx,cz);
+ buildChunkDecor(chunk);
+ generateVillageInChunk(cx,cz,addGenerated,replaceGenerated);
+ spawnVillagersInChunk(cx,cz);
+ // Reapply edits after base generation.
+ for(const [k,v] of edits){
+  const [x,y,z]=k.split(',').map(Number);
+  if(Math.floor(x/CHUNK_SIZE)===cx&&Math.floor(z/CHUNK_SIZE)===cz){
+   if(v===null){voxelMap.delete(k);chunk.voxelKeys=chunk.voxelKeys.filter(q=>q!==k);}
+   else if(!voxelMap.has(k)){voxelMap.set(k,v);chunk.voxelKeys.push(k);}
+   else voxelMap.set(k,v);
+  }
+ }
+ return chunk;
+ function addGenerated(x,y,z,type){
+  if(x<x0||x>=x0+CHUNK_SIZE||z<z0||z>=z0+CHUNK_SIZE||x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)return;
+  const k=key(x,y,z);
+  if(!voxelMap.has(k)){
+  voxelMap.set(k,type);chunk.voxelKeys.push(k);
+ }
+ }
+ function replaceGenerated(x,y,z,type){
+  if(x<x0||x>=x0+CHUNK_SIZE||z<z0||z>=z0+CHUNK_SIZE||x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE)return;
+  const k=key(x,y,z);
+  if(!voxelMap.has(k))chunk.voxelKeys.push(k);
+  voxelMap.set(k,type);
+ }
+}
+function unloadChunk(chunk){
+ unloadAnimalsForChunk(chunk.key);
+ unloadVillagersForChunk(chunk.key);
+ if(chunk.decorGroup)scene.remove(chunk.decorGroup);
+ for(const mesh of chunk.meshes){scene.remove(mesh);mesh.geometry.dispose();}
+ if(chunk.waterMesh){scene.remove(chunk.waterMesh);chunk.waterMesh.geometry.dispose();chunk.waterMesh=null;}
+ for(const k of chunk.voxelKeys){
+  voxelMap.delete(k);
+ }
+ chunks.delete(chunk.key);
+}
+const meshBuildQueue=[];
+const meshBuildPending=new Set();
+function queueChunkMesh(chunkKeyValue){
+ if(!meshBuildPending.has(chunkKeyValue)){meshBuildPending.add(chunkKeyValue);meshBuildQueue.push(chunkKeyValue);}
+}
+function processMeshBuildQueue(limit=2){
+ const total=Math.max(1,meshBuildQueue.length+chunks.size);
+ for(let i=0;i<limit&&meshBuildQueue.length;i++){
+  const ck=meshBuildQueue.shift();meshBuildPending.delete(ck);
+  const chunk=chunks.get(ck);if(chunk)buildChunkMesh(chunk);
+ }
+ const loading=document.querySelector('#loadingScreen');
+ if(loading&&loading.classList.contains('visible')){
+  const remaining=meshBuildQueue.length;
+  const done=total-remaining;
+  const fill=document.querySelector('#loadingFill');
+  const detail=document.querySelector('#loadingDetail');
+  if(fill)fill.style.width=Math.min(100,done/total*100)+'%';
+  if(detail)detail.textContent=remaining?`Preparing terrain · ${done}/${total} sections`:'Finishing world setup…';
+  if(!remaining)loading.classList.remove('visible');
+ }
+}
+function updateChunks(force=false){
+ const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE);
+ const needed=[];
+ for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++)for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){
+  const cx=pcx+dx,cz=pcz+dz;
+  if(cx>=0&&cz>=0&&cx<WORLD_SIZE/CHUNK_SIZE&&cz<WORLD_SIZE/CHUNK_SIZE)needed.push([cx,cz]);
+ }
+ let changed=false;const rebuild=new Set();
+ const markNeighborhood=(cx,cz)=>{
+  rebuild.add(chunkKey(cx,cz));rebuild.add(chunkKey(cx-1,cz));rebuild.add(chunkKey(cx+1,cz));
+  rebuild.add(chunkKey(cx,cz-1));rebuild.add(chunkKey(cx,cz+1));
+ };
+ for(const [cx,cz] of needed){
+  if(!chunks.has(chunkKey(cx,cz))){generateChunk(cx,cz);changed=true;markNeighborhood(cx,cz);}
+ }
+ for(const chunk of [...chunks.values()]){
+  if(Math.abs(chunk.cx-pcx)>CHUNK_RADIUS||Math.abs(chunk.cz-pcz)>CHUNK_RADIUS){
+   const cx=chunk.cx,cz=chunk.cz;unloadChunk(chunk);changed=true;markNeighborhood(cx,cz);
+  }
+ }
+ if(force){for(const chunk of chunks.values())queueChunkMesh(chunk.key);}
+ else if(changed){for(const ck of rebuild)queueChunkMesh(ck);}
+ document.querySelector('#chunkCount').textContent=chunks.size;
+}
+function rebuildTouched(x,y,z){
+ const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
+ const affected=[chunkKey(cx,cz),chunkKey(cx-1,cz),chunkKey(cx+1,cz),chunkKey(cx,cz-1),chunkKey(cx,cz+1)];
+ for(const ck of affected)if(chunks.has(ck))queueChunkMesh(ck);
+}
+function setBlock(x,y,z,type){
+ if(x<0||z<0||x>=WORLD_SIZE||z>=WORLD_SIZE||y<WORLD_BOTTOM||y>128)return false;
+ const k=key(x,y,z),ck=chunkKey(Math.floor(x/CHUNK_SIZE),Math.floor(z/CHUNK_SIZE));
+ let chunk=chunks.get(ck);
+ if(!chunk){notify('That area is not loaded yet');return false;}
+ edits.set(k,type);
+ if(!voxelMap.has(k))chunk.voxelKeys.push(k);
+ voxelMap.set(k,type);
+ rebuildTouched(x,y,z);return true;
+}
+// Inventory uses 11 hotbar slots plus 27 backpack slots, with stack limits.
+const INVENTORY_SIZE=38,HOTBAR_SIZE=11,STACK_LIMIT=64;
+const ITEM_META={
+ grass:{name:'Grass',short:'GRASS',color:'#659e45'},
+ dark_grass:{name:'Dark Grass',short:'D.GRASS',color:'#514735'},
+ light_grass:{name:'Light Grass',short:'L.GRASS',color:'#b58a55'},
+ pink_grass:{name:'Pink Grass',short:'P.GRASS',color:'#cf78a5'},
+ orange_grass:{name:'Orange Grass',short:'O.GRASS',color:'#b96a32'},
+ dirt:{name:'Dirt',short:'DIRT',color:'#98603a'},
+ dark_dirt:{name:'Dark Dirt',short:'D.DIRT',color:'#594333'},
+ light_dirt:{name:'Light Dirt',short:'L.DIRT',color:'#8b6748'},
+ pink_dirt:{name:'Pink Dirt',short:'P.DIRT',color:'#80505e'},
+ orange_dirt:{name:'Orange Dirt',short:'O.DIRT',color:'#89512f'},
+ dirt_dark:{name:'Dark Soil',short:'D.SOIL',color:'#493326'},
+ dirt_light:{name:'Light Soil',short:'L.SOIL',color:'#98734c'},
+ dirt_pink:{name:'Pink Soil',short:'P.SOIL',color:'#795064'},
+ dirt_orange:{name:'Orange Soil',short:'O.SOIL',color:'#89502b'},
+ stone:{name:'Stone',short:'STONE',color:'#92999d'},
+ wood:{name:'Oak Wood',short:'WOOD',color:'#80502b'},
+ leaves:{name:'Leaves',short:'LEAVES',color:'#397d3b'},
+ wood_dark:{name:'Dark Wood',short:'D.WOOD',color:'#3c281e'},
+ leaves_dark:{name:'Dark Leaves',short:'D.LEAF',color:'#3c2b20'},
+ wood_light:{name:'Light Wood',short:'L.WOOD',color:'#9a7045'},
+ leaves_light:{name:'Light Leaves',short:'L.LEAF',color:'#9b7449'},
+ wood_pink:{name:'Pink Wood',short:'P.WOOD',color:'#8f4d6d'},
+ leaves_pink:{name:'Pink Leaves',short:'P.LEAF',color:'#c85c98'},
+ wood_orange:{name:'Orange Wood',short:'O.WOOD',color:'#9b4f20'},
+ leaves_orange:{name:'Orange Leaves',short:'O.LEAF',color:'#c45d20'},
+ snow:{name:'Snow',short:'SNOW',color:'#e4f1f6'},
+ sand:{name:'Sand',short:'SAND',color:'#c5a15b'},
+ yellow_ground:{name:'Yellow Ground',short:'YELLOW',color:'#c89b25'},
+ purple_ground:{name:'Purple Ground',short:'PURPLE',color:'#7650a8'},
+ planks:{name:'Wood Planks',short:'PLANKS',color:'#b07a45'},
+ slab:{name:'Wood Slab',short:'SLAB',color:'#c08a50'},
+ door:{name:'Wood Door',short:'DOOR',color:'#754523'},
+ crafter:{name:'Crafter',short:'CRAFTER',color:'#9b6b3e'},
+ deepstone:{name:'Deepstone',short:'DEEP',color:'#47515a'},
+ wood_birch:{name:'Birch Wood',short:'BIRCH',color:'#c7b27c'},
+ leaves_birch:{name:'Birch Leaves',short:'B.LEAF',color:'#6d9d4c'},
+ wood_redwood:{name:'Redwood',short:'REDWD',color:'#713a2a'},
+ leaves_redwood:{name:'Redwood Leaves',short:'R.LEAF',color:'#28583b'},
+ wood_jungle:{name:'Jungle Wood',short:'JUNGLE',color:'#825c35'},
+ leaves_jungle:{name:'Jungle Leaves',short:'J.LEAF',color:'#237447'},
+ wood_acacia:{name:'Acacia Wood',short:'ACACIA',color:'#9a5832'},
+ leaves_acacia:{name:'Acacia Leaves',short:'A.LEAF',color:'#637d38'},
+ wood_swamp:{name:'Swamp Wood',short:'SWAMP',color:'#493d2d'},
+ leaves_swamp:{name:'Swamp Leaves',short:'S.LEAF',color:'#2c6041'},
+ coal_ore:{name:'Coal Ore',short:'COAL ORE',color:'#343c42'},
+ copper_ore:{name:'Copper Ore',short:'COPPER',color:'#b9784a'},
+ iron_ore:{name:'Iron Ore',short:'IRON ORE',color:'#b5a18e'},
+ gold_ore:{name:'Gold Ore',short:'GOLD ORE',color:'#e3c04b'},
+ redstone_ore:{name:'Redstone Ore',short:'REDSTONE',color:'#a93e43'},
+ diamond_ore:{name:'Diamond Ore',short:'DIAMOND',color:'#6ad9e3'},
+ emerald_ore:{name:'Emerald Ore',short:'EMERALD',color:'#24a86b'},
+ glass:{name:'Glass',short:'GLASS',color:'#8ccfe7'},
+ chest:{name:'Loot Chest',short:'CHEST',color:'#8c5428'},
+ path:{name:'Village Path',short:'PATH',color:'#a88753'},
+ torch:{name:'Torch',short:'TORCH',color:'#f2bd55'},
+ coal:{name:'Coal',short:'COAL',color:'#252b31'},
+ raw_copper:{name:'Raw Copper',short:'COPPER',color:'#b9784a'},
+ raw_iron:{name:'Raw Iron',short:'RAW IRON',color:'#b5a18e'},
+ gold_nugget:{name:'Gold Nugget',short:'GOLD',color:'#e3c04b'},
+ redstone_dust:{name:'Redstone Dust',short:'REDSTONE',color:'#c94a50'},
+ diamond:{name:'Diamond',short:'DIAMOND',color:'#6ad9e3'},
+ emerald:{name:'Emerald',short:'EMERALD',color:'#24a86b'},
+ bread:{name:'Bread',short:'BREAD',color:'#d6aa59'},
+ arrows:{name:'Arrows',short:'ARROWS',color:'#c4b9a2'},
+ iron_pickaxe:{name:'Iron Pickaxe',short:'I.PICK',color:'#c7cbd0'},
+ iron_axe:{name:'Iron Axe',short:'I.AXE',color:'#c7cbd0'},
+ iron_shovel:{name:'Iron Shovel',short:'I.SHOVEL',color:'#bcc5c8'},
+ iron_sword:{name:'Iron Sword',short:'I.SWORD',color:'#c7cbd0'},
+ gold_pickaxe:{name:'Gold Pickaxe',short:'G.PICK',color:'#e4c04b'},
+ gold_axe:{name:'Gold Axe',short:'G.AXE',color:'#e4c04b'},
+ gold_shovel:{name:'Gold Shovel',short:'G.SHOVEL',color:'#e3c04b'},
+ gold_sword:{name:'Gold Sword',short:'G.SWORD',color:'#e4c04b'},
+ bed:{name:'Bed',short:'BED',color:'#b34d57'},
+ wool:{name:'Wool',short:'WOOL',color:'#e7e5d9'},
+ sticks:{name:'Sticks',short:'STICKS',color:'#9a6c3e'},
+ wooden_pickaxe:{name:'Wooden Pickaxe',short:'W.PICK',color:'#9a6c3e'},
+ wooden_axe:{name:'Wooden Axe',short:'W.AXE',color:'#9a6c3e'},
+ wooden_shovel:{name:'Wooden Shovel',short:'W.SHOVEL',color:'#9a6c3e'},
+ wooden_sword:{name:'Wooden Sword',short:'W.SWORD',color:'#a47b55'},
+ diamond_pickaxe:{name:'Diamond Pickaxe',short:'D.PICK',color:'#55cbd0'},
+ diamond_axe:{name:'Diamond Axe',short:'D.AXE',color:'#55cbd0'},
+ diamond_shovel:{name:'Diamond Shovel',short:'D.SHOVEL',color:'#55cbd0'},
+ diamond_sword:{name:'Diamond Sword',short:'D.SWORD',color:'#55cbd0'},
+ stone_pickaxe:{name:'Stone Pickaxe',short:'S.PICK',color:'#92999d'},
+ stone_axe:{name:'Stone Axe',short:'S.AXE',color:'#92999d'},
+ stone_shovel:{name:'Stone Shovel',short:'S.SHOVEL',color:'#92999d'},
+ stone_sword:{name:'Stone Sword',short:'S.SWORD',color:'#92999d'},
+ raw_mutton:{name:'Raw Mutton',short:'MUTTON',color:'#c57975'},
+ raw_beef:{name:'Raw Beef',short:'BEEF',color:'#a54d50'},
+ raw_pork:{name:'Raw Pork',short:'PORK',color:'#d58b91'},
+ raw_chicken:{name:'Raw Chicken',short:'CHICKEN',color:'#e5b5a2'},
+ leather:{name:'Leather',short:'LEATHER',color:'#9b6845'},
+ feather:{name:'Feather',short:'FEATHER',color:'#e8e4d8'},
+ raw_rabbit:{name:'Raw Rabbit',short:'RABBIT',color:'#bc8a77'},
+ rabbit_hide:{name:'Rabbit Hide',short:'HIDE',color:'#b58b70'},
+ raw_venison:{name:'Raw Venison',short:'VENISON',color:'#9d6049'},
+ deer_hide:{name:'Deer Hide',short:'D.HIDE',color:'#95613e'},
+ fox_fur:{name:'Fox Fur',short:'F.FUR',color:'#bd6c39'}
+};
+const inventory=Array.from({length:INVENTORY_SIZE},()=>null);
+let activeHotbar=5,inventoryOpen=false,movingInventorySlot=null;
+function itemLimit(type){return type==='door'?16:(/^(wooden|stone|iron|gold|diamond)_/.test(type)?1:STACK_LIMIT);}
+function normalizeDropType(type){
+ if(!type||type==='bedrock')return null;
+ if(type.startsWith('door_'))return 'door';
+ const oreDrops={coal_ore:'coal',copper_ore:'raw_copper',iron_ore:'raw_iron',gold_ore:'gold_nugget',redstone_ore:'redstone_dust',diamond_ore:'diamond',emerald_ore:'emerald'};
+ if(oreDrops[type])return oreDrops[type];
+ return ITEM_META[type]?type:null;
+}
+function saveInventory(){
+ try{localStorage.setItem('blockmania_inventory_v1',JSON.stringify(inventory));}catch(_){}
+}
+function loadInventory(){
+ try{
+  const raw=JSON.parse(localStorage.getItem('blockmania_inventory_v1')||'null');
+  if(Array.isArray(raw)){
+   const legacyLayout=raw.length===36;
+   for(let oldIndex=0;oldIndex<raw.length;oldIndex++){
+    const v=raw[oldIndex];if(!v||!ITEM_META[v.type]||!Number.isFinite(v.count)||v.count<=0)continue;
+    const newIndex=legacyLayout?(oldIndex<9?oldIndex+1:oldIndex+2):oldIndex;
+    if(newIndex<INVENTORY_SIZE)inventory[newIndex]={type:v.type,count:Math.min(itemLimit(v.type),Math.floor(v.count))};
+   }
+  }
+ }catch(_){}
+}
+function addItem(type,count=1){
+ if(!ITEM_META[type])return false;
+ let left=count,limit=itemLimit(type);
+ for(const slot of inventory){
+  if(slot&&slot.type===type&&slot.count<limit){
+   const take=Math.min(left,limit-slot.count);slot.count+=take;left-=take;
+   if(!left)break;
+  }
+ }
+ if(left){
+  for(let i=0;i<inventory.length&&left;i++){
+   if(!inventory[i]){
+    const take=Math.min(left,limit);inventory[i]={type,count:take};left-=take;
+   }
+  }
+ }
+ saveInventory();renderHotbar();renderInventoryUI();
+ if(avatarRigGroup)refreshAvatarHeldItem();
+ updateStats();
+ if(left){notify('Inventory full — some items could not be collected');return false;}
+ return true;
+}
+function hasItemInActiveSlot(){
+ const stack=inventory[activeHotbar];
+ return !!(stack&&stack.count>0);
+}
+function consumeActiveItem(amount=1){
+ const stack=inventory[activeHotbar];
+ if(!stack||stack.count<amount)return false;
+ stack.count-=amount;if(stack.count<=0)inventory[activeHotbar]=null;
+ saveInventory();renderHotbar();renderInventoryUI();if(avatarRigGroup)refreshAvatarHeldItem();updateStats();return true;
+}
+function updateStats(){
+ let woodCount=0,stoneCount=0;
+ for(const item of inventory){
+  if(!item)continue;
+  if(item.type==='stone')stoneCount+=item.count;
+  if(item.type==='wood'||item.type.startsWith('wood_')||item.type==='planks'||item.type==='slab'||item.type==='door')woodCount+=item.count;
+ }
+ document.querySelector('#wood').textContent=woodCount;
+ document.querySelector('#stone').textContent=stoneCount;
+}
+
+function itemIconMarkup(type,color){return itemIconSVG(type);}
+
+function itemIconSVG(type){
+ const stroke='#f5f0e5',metal='#c9d3d5',wood='#a97842';
+ const toolShapes={
+  wooden_pickaxe:`<path d="M4 8 Q12 1 21 5 L26 2 L30 7 L24 11 Q16 6 8 14" stroke="${wood}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 10 L9 26" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  stone_pickaxe:`<path d="M4 8 Q12 1 21 5 L26 2 L30 7 L24 11 Q16 6 8 14" stroke="${metal}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 10 L9 26" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  iron_pickaxe:`<path d="M4 8 Q12 1 21 5 L26 2 L30 7 L24 11 Q16 6 8 14" stroke="${metal}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 10 L9 26" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  wooden_axe:`<path d="M8 5 Q23 1 28 8 L23 17 L14 16 L9 11Z" fill="${wood}" stroke="${stroke}" stroke-width="1.5"/><path d="M17 12 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  stone_axe:`<path d="M8 5 Q23 1 28 8 L23 17 L14 16 L9 11Z" fill="${metal}" stroke="${stroke}" stroke-width="1.5"/><path d="M17 12 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  iron_axe:`<path d="M8 5 Q23 1 28 8 L23 17 L14 16 L9 11Z" fill="${metal}" stroke="${stroke}" stroke-width="1.5"/><path d="M17 12 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  wooden_shovel:`<path d="M14 5 L18 9 L11 22 L6 18Z" fill="${wood}" stroke="${stroke}" stroke-width="1"/><path d="M16 9 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  stone_shovel:`<path d="M14 5 L18 9 L11 22 L6 18Z" fill="${metal}" stroke="${stroke}" stroke-width="1"/><path d="M16 9 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  iron_shovel:`<path d="M14 5 L18 9 L11 22 L6 18Z" fill="${metal}" stroke="${stroke}" stroke-width="1"/><path d="M16 9 L8 28" stroke="${wood}" stroke-width="4" stroke-linecap="round"/>`,
+  wooden_sword:`<path d="M24 3 L21 19 L14 22 L10 18 L14 12Z" fill="${wood}" stroke="${stroke}" stroke-width="1.4"/><path d="M11 20 L5 27 M8 18 L15 25" stroke="${wood}" stroke-width="3" stroke-linecap="round"/>`,
+  stone_sword:`<path d="M24 3 L21 19 L14 22 L10 18 L14 12Z" fill="${metal}" stroke="${stroke}" stroke-width="1.4"/><path d="M11 20 L5 27 M8 18 L15 25" stroke="${wood}" stroke-width="3" stroke-linecap="round"/>`,
+  iron_sword:`<path d="M24 3 L21 19 L14 22 L10 18 L14 12Z" fill="${metal}" stroke="${stroke}" stroke-width="1.4"/><path d="M11 20 L5 27 M8 18 L15 25" stroke="${wood}" stroke-width="3" stroke-linecap="round"/>`
+ };
+ const oreColors={coal:'#2a3035',raw_copper:'#c47b4b',raw_iron:'#c3a78a',gold_nugget:'#e7c04b',redstone_dust:'#e0474d',diamond:'#6fe4eb',emerald:'#31c77c',wool:'#eeeae1',leather:'#a16b47',feather:'#eee5d3',raw_mutton:'#b96b70',raw_beef:'#a94f52',raw_pork:'#d68b91',raw_chicken:'#e2b9a2',raw_rabbit:'#bc8a77',rabbit_hide:'#b58b70',raw_venison:'#9d6049',deer_hide:'#95613e',fox_fur:'#bd6c39',bread:'#d3a257',sticks:'#a97842',arrows:'#c8c0ab'};
+ let body=toolShapes[type];
+ if(!body){
+  const c=oreColors[type]||ITEM_META[type]?.color||'#b9c8c2';
+  if(type==='torch')body=`<path d="M14 7 L18 12 L16 27 L11 27 L10 12Z" fill="${wood}" stroke="${stroke}"/><path d="M9 10 Q7 2 14 2 Q21 2 19 10Z" fill="#ffd46a" stroke="#fff0b0"/>`;
+  else if(type==='bed')body=`<path d="M4 15 H28 V24 H4Z" fill="#a94d58" stroke="${stroke}"/><path d="M5 10 H13 V16 H5Z" fill="#eee7d9"/><path d="M3 24 V28 M29 24 V28" stroke="${wood}" stroke-width="3"/>`;
+  else if(type==='chest')body=`<rect x="4" y="9" width="24" height="17" rx="2" fill="#9b602f" stroke="${stroke}"/><path d="M4 14 H28 M16 9 V26" stroke="#e0b15d" stroke-width="2"/><rect x="13" y="15" width="6" height="5" fill="#e0b15d"/>`;
+  else if(type==='bread')body=`<path d="M5 22 Q3 9 14 6 Q26 3 28 18 Q27 25 17 26Z" fill="#d9a85b" stroke="${stroke}"/><path d="M12 9 L14 16 M20 8 L22 15" stroke="#f4d28e" stroke-width="2"/>`;
+  else if(type==='sticks'||type==='arrows')body=`<path d="M7 25 L23 5 M13 27 L28 8 M5 17 L12 8" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+  else if(/(ore|diamond|emerald|coal|iron|copper|gold|redstone)/.test(type))body=`<path d="M5 10 L13 4 L25 7 L29 17 L20 27 L8 24 L3 16Z" fill="${c}" stroke="${stroke}" stroke-width="1.5"/><path d="M9 11 L16 8 L22 14 L16 22 L9 19Z" fill="#ffffff38"/>`;
+  else if(type==='wool')body=`<path d="M8 24 Q1 21 6 15 Q2 8 11 8 Q15 1 21 8 Q30 7 28 16 Q32 24 22 25Z" fill="${c}" stroke="${stroke}" stroke-width="1.4"/>`;
+  else body=`<rect x="5" y="5" width="22" height="22" rx="4" fill="${c}" stroke="${stroke}" stroke-width="1.4"/>`;
+ }
+ return `<svg viewBox="0 0 34 34" aria-hidden="true">${body}</svg>`;
+}
+
+function slotMarkup(index,inventorySlot=false){
+ const item=inventory[index],meta=item?ITEM_META[item.type]:null;
+ const cls=inventorySlot?'invSlot':'slot';
+ const active=index===activeHotbar;
+ const moving=movingInventorySlot===index&&inventorySlot;
+ const label=meta?meta.short:'';
+ const color=meta?meta.color:'transparent';
+ const iconTypes=/pickaxe|_axe|_shovel|_sword/.test(item?.type||'')||['torch','bed','chest','coal','raw_copper','raw_iron','gold_nugget','redstone_dust','diamond','emerald','wool','leather','feather','raw_mutton','raw_beef','raw_pork','raw_chicken','raw_rabbit','rabbit_hide','raw_venison','deer_hide','fox_fur','bread','sticks','arrows'].includes(item?.type||'');
+ return `<button type="button" class="${cls}${active?(inventorySlot?' selected':' active selected'):''}${moving?' moving':''}${item?'':' empty'}" data-slot-index="${index}" aria-label="${meta?meta.name+' x'+item.count:'Empty slot '+(index+1)}" title="${meta?meta.name+(item?' × '+item.count:''):'Empty slot'}">${!inventorySlot?`<span class="hotkey">${index+1}</span>`:''}${item?itemIconMarkup(item.type,color):`<span class="swatch" style="background:${color}"></span>`}<span class="${inventorySlot?'invLabel':'slotLabel'}">${label}</span>${item&&item.count>1?`<span class="stackCount">${item.count}</span>`:''}</button>`;
+}
+function renderHotbar(){
+ const el=document.querySelector('#hotbar');
+ el.innerHTML='<button id="inventoryToggle" type="button" aria-label="Open inventory" title="Inventory (E)">▤</button>'+Array.from({length:HOTBAR_SIZE},(_,i)=>slotMarkup(i,false)).join('');
+ document.querySelector('#inventoryToggle').addEventListener('click',()=>setInventoryOpen(true));
+ el.querySelectorAll('[data-slot-index]').forEach(btn=>btn.addEventListener('click',()=>{
+  activeHotbar=Number(btn.dataset.slotIndex);renderHotbar();if(avatarRigGroup)refreshAvatarHeldItem();if(inventoryOpen)renderInventoryUI();
+ }));
+}
+function swapInventorySlots(a,b){
+ if(a===b)return;
+ const temp=inventory[a];inventory[a]=inventory[b];inventory[b]=temp;
+ saveInventory();if(avatarRigGroup)refreshAvatarHeldItem();updateStats();
+}
+function renderInventoryUI(){
+ const hot=document.querySelector('#inventoryHotbar'),main=document.querySelector('#mainInventory');
+ if(!hot||!main)return;
+ hot.innerHTML=Array.from({length:HOTBAR_SIZE},(_,i)=>slotMarkup(i,true)).join('');
+ main.innerHTML=Array.from({length:INVENTORY_SIZE-HOTBAR_SIZE},(_,i)=>slotMarkup(i+HOTBAR_SIZE,true)).join('');
+ const slotButtons=document.querySelectorAll('#inventoryPanel .invSlot');
+ slotButtons.forEach(btn=>{
+  const idx=Number(btn.dataset.slotIndex);
+  btn.addEventListener('click',()=>{
+   if(movingInventorySlot===null){movingInventorySlot=idx;}
+   else if(movingInventorySlot===idx){movingInventorySlot=null;}
+   else{swapInventorySlots(movingInventorySlot,idx);movingInventorySlot=null;}
+   renderHotbar();renderInventoryUI();
+  });
+  if(!isTouchDevice){
+   btn.draggable=true;
+   btn.addEventListener('dragstart',e=>{movingInventorySlot=idx;e.dataTransfer?.setData('text/plain',String(idx));});
+   btn.addEventListener('dragover',e=>e.preventDefault());
+   btn.addEventListener('drop',e=>{
+    e.preventDefault();
+    const from=Number(e.dataTransfer?.getData('text/plain')||movingInventorySlot);
+    if(Number.isInteger(from)&&from>=0&&from<INVENTORY_SIZE)swapInventorySlots(from,idx);
+    movingInventorySlot=null;renderHotbar();renderInventoryUI();
+   });
+  }
+ });
+}
+function setInventoryOpen(open){
+ inventoryOpen=!!open;movingInventorySlot=null;
+ if(inventoryOpen){crafterOpen=false;const c=document.querySelector('#crafterOverlay');c.classList.remove('open');c.setAttribute('aria-hidden','true');}
+ const overlay=document.querySelector('#inventoryOverlay');
+ overlay.classList.toggle('open',inventoryOpen);overlay.setAttribute('aria-hidden',String(!inventoryOpen));
+ if(inventoryOpen){if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();renderInventoryUI();}
+}
+document.querySelector('#inventoryClose').addEventListener('click',e=>{e.stopPropagation();setInventoryOpen(false);});
+document.querySelector('#inventoryOverlay').addEventListener('click',e=>{
+ if(e.target.id==='inventoryOverlay')setInventoryOpen(false);
+});
+
+const WOOD_TYPES=['wood','wood_dark','wood_light','wood_pink','wood_orange','wood_birch','wood_redwood','wood_jungle','wood_acacia','wood_swamp'];
+function countWood(){
+ return inventory.reduce((sum,item)=>sum+(item&&WOOD_TYPES.includes(item.type)?item.count:0),0);
+}
+function consumeMatching(predicate,amount){
+ let left=amount;
+ for(let i=0;i<inventory.length&&left>0;i++){
+  const item=inventory[i];if(!item||!predicate(item.type))continue;
+  const take=Math.min(left,item.count);item.count-=take;left-=take;
+  if(item.count<=0)inventory[i]=null;
+ }
+ if(left>0)return false;
+ saveInventory();renderHotbar();renderInventoryUI();if(avatarRigGroup)refreshAvatarHeldItem();updateStats();return true;
+}
+function canFitItem(type,count){
+ let room=0,limit=itemLimit(type);
+ for(const item of inventory){
+  if(!item)room+=limit;
+  else if(item.type===type)room+=limit-item.count;
+ }
+ return room>=count;
+}
+function craftCrafter(){
+ if(countWood()<4){notify('You need 4 Wood to craft a Crafter');return;}
+ if(!canFitItem('crafter',1)){notify('Inventory is full');return;}
+ if(!consumeMatching(type=>WOOD_TYPES.includes(type),4))return;
+ addItem('crafter',1);notify('Crafter crafted!');
+}
+document.querySelector('#makeCrafter').addEventListener('click',craftCrafter);
+function craftAtStation(recipe){
+ const recipes={
+  planks:{cost:[['wood_any',1]],output:'planks',amount:4,label:'4 Wood Planks'},
+  slab:{cost:[['planks',2]],output:'slab',amount:4,label:'4 Wood Slabs'},
+  door:{cost:[['planks',6]],output:'door',amount:1,label:'1 Wood Door'},
+  sticks:{cost:[['planks',2]],output:'sticks',amount:4,label:'4 Sticks'},
+  wood_pickaxe:{cost:[['planks',3],['sticks',2]],output:'wooden_pickaxe',amount:1,label:'Wooden Pickaxe'},
+  wood_axe:{cost:[['planks',3],['sticks',2]],output:'wooden_axe',amount:1,label:'Wooden Axe'},
+  wood_shovel:{cost:[['planks',1],['sticks',2]],output:'wooden_shovel',amount:1,label:'Wooden Shovel'},
+  wood_sword:{cost:[['planks',2],['sticks',1]],output:'wooden_sword',amount:1,label:'Wooden Sword'},
+  stone_pickaxe:{cost:[['stone',3],['sticks',2]],output:'stone_pickaxe',amount:1,label:'Stone Pickaxe'},
+  stone_axe:{cost:[['stone',3],['sticks',2]],output:'stone_axe',amount:1,label:'Stone Axe'},
+  stone_shovel:{cost:[['stone',1],['sticks',2]],output:'stone_shovel',amount:1,label:'Stone Shovel'},
+  stone_sword:{cost:[['stone',2],['sticks',1]],output:'stone_sword',amount:1,label:'Stone Sword'},
+  iron_pickaxe:{cost:[['raw_iron',3],['sticks',2]],output:'iron_pickaxe',amount:1,label:'Iron Pickaxe'},
+  iron_axe:{cost:[['raw_iron',3],['sticks',2]],output:'iron_axe',amount:1,label:'Iron Axe'},
+  iron_shovel:{cost:[['raw_iron',1],['sticks',2]],output:'iron_shovel',amount:1,label:'Iron Shovel'},
+  iron_sword:{cost:[['raw_iron',2],['sticks',1]],output:'iron_sword',amount:1,label:'Iron Sword'},
+  gold_pickaxe:{cost:[['gold_nugget',6],['sticks',2]],output:'gold_pickaxe',amount:1,label:'Gold Pickaxe'},
+  gold_axe:{cost:[['gold_nugget',6],['sticks',2]],output:'gold_axe',amount:1,label:'Gold Axe'},
+  gold_shovel:{cost:[['gold_nugget',2],['sticks',2]],output:'gold_shovel',amount:1,label:'Gold Shovel'},
+  gold_sword:{cost:[['gold_nugget',4],['sticks',1]],output:'gold_sword',amount:1,label:'Gold Sword'},
+  diamond_pickaxe:{cost:[['diamond',3],['sticks',2]],output:'diamond_pickaxe',amount:1,label:'Diamond Pickaxe'},
+  diamond_axe:{cost:[['diamond',3],['sticks',2]],output:'diamond_axe',amount:1,label:'Diamond Axe'},
+  diamond_shovel:{cost:[['diamond',1],['sticks',2]],output:'diamond_shovel',amount:1,label:'Diamond Shovel'},
+  diamond_sword:{cost:[['diamond',2],['sticks',1]],output:'diamond_sword',amount:1,label:'Diamond Sword'},
+  bed:{cost:[['planks',3],['wool',3]],output:'bed',amount:1,label:'Bed'},
+  torch:{cost:[['sticks',1],['coal',1]],output:'torch',amount:4,label:'4 Torches'}
+ };
+ const r=recipes[recipe];if(!r)return;
+ const matches=(itemType,requiredType)=>requiredType==='wood_any'?WOOD_TYPES.includes(itemType):itemType===requiredType;
+ for(const [type,count] of r.cost){
+  const available=inventory.reduce((sum,item)=>sum+(item&&matches(item.type,type)?item.count:0),0);
+  if(available<count){notify(`Need ${count} ${type==='wood_any'?'Wood':ITEM_META[type]?.name||type}`);return;}
+ }
+ if(!canFitItem(r.output,r.amount)){notify('Inventory is full');return;}
+ for(const [type,count] of r.cost)consumeMatching(t=>matches(t,type),count);
+ addItem(r.output,r.amount);notify('Crafted '+r.label);
+}
+let crafterOpen=false;
+function setCrafterOpen(open){
+ crafterOpen=!!open;
+ if(crafterOpen){inventoryOpen=false;movingInventorySlot=null;const inv=document.querySelector('#inventoryOverlay');inv.classList.remove('open');inv.setAttribute('aria-hidden','true');}
+ const overlay=document.querySelector('#crafterOverlay');
+ overlay.classList.toggle('open',crafterOpen);overlay.setAttribute('aria-hidden',String(!crafterOpen));
+ if(crafterOpen&&document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
+}
+document.querySelector('#crafterClose').addEventListener('click',e=>{e.stopPropagation();setCrafterOpen(false);});
+document.querySelector('#crafterOverlay').addEventListener('click',e=>{
+ if(e.target.id==='crafterOverlay')setCrafterOpen(false);
+});
+document.querySelectorAll('.recipeCraft').forEach(btn=>btn.addEventListener('click',()=>craftAtStation(btn.dataset.recipe)));
+
+loadInventory();renderHotbar();renderInventoryUI();updateStats();if(avatarRigGroup)refreshAvatarHeldItem();
+function deleteBlock(x,y,z){
+ const k=key(x,y,z),type=voxelMap.get(k);if(!type)return;
+ if(type==='bedrock'){notify('Bedrock cannot be mined');return;}
+ const dropType=normalizeDropType(type);
+ const heldTool=inventory[activeHotbar]?.type||'';
+ const bonusDrop=!!dropType&&(
+  (heldTool.includes('pickaxe')&&(type==='stone'||type==='deepstone'||type.endsWith('_ore')))||
+  (heldTool.includes('axe')&&(type.startsWith('wood')||type==='planks'||type==='door'||type.startsWith('door_')))||
+  (heldTool.includes('shovel')&&(type.includes('dirt')||type.includes('grass')||type==='sand'||type==='yellow_ground'||type==='path'))
+ );
+ if(dropType&&!canFitItem(dropType,bonusDrop?2:1)){notify('Inventory full');return;}
+ if(type.startsWith('door_')){
+  const otherY=type.startsWith('door_bottom')?y+1:y-1;
+  const other=key(x,otherY,z);edits.set(other,null);voxelMap.delete(other);
+  const otherChunk=chunks.get(chunkKey(Math.floor(x/CHUNK_SIZE),Math.floor(z/CHUNK_SIZE)));
+  if(otherChunk)otherChunk.voxelKeys=otherChunk.voxelKeys.filter(q=>q!==other);
+  rebuildTouched(x,otherY,z);
+ }
+ edits.set(k,null);voxelMap.delete(k);
+ const ch=chunks.get(chunkKey(Math.floor(x/CHUNK_SIZE),Math.floor(z/CHUNK_SIZE)));
+ if(ch)ch.voxelKeys=ch.voxelKeys.filter(q=>q!==k);
+ if(dropType){
+  addItem(dropType,1);
+  if(bonusDrop)addItem(dropType,1);
+ }
+ updateStats();rebuildTouched(x,y,z);
+}
+function findSurface(x,z){return surfaceHeight(Math.floor(x),Math.floor(z));}
+
+function notify(t){
+ const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';
+ clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.style.display='none',1400);
+}
+let gameStarted=false;
+const player={x:SPAWN_X,z:SPAWN_Z,y:findSurface(SPAWN_X,SPAWN_Z)+2.7,vy:0,yaw:0,pitch:0,onGround:false};
+
+const avatarDefaults={skin:'#f0c49b',hair:'short',hairColor:'#30221b',shirt:'#3d7c78',pants:'#39434d',name:'Survivor'};
+
+let avatarState={...avatarDefaults};
+let thirdPersonMode=false;
+let avatarRigGroup=null;
+const avatarRigMaterials={},avatarRigMeshes={};
+let avatarHeldGroup=null;
+function refreshAvatarHeldItem(){
+ if(!avatarRigGroup)return;
+ if(avatarHeldGroup)avatarRigGroup.remove(avatarHeldGroup);
+ avatarHeldGroup=new THREE.Group();
+ const type=inventory[activeHotbar]?.type||'';
+ if(!/(pickaxe|axe|shovel|sword)$/.test(type))return;
+ const toolColor=type.startsWith('diamond')?0x55cbd0:type.startsWith('gold')?0xe4c04b:type.startsWith('iron')?0xc7cbd0:type.startsWith('stone')?0x92999d:0x9a6c3e;
+ const handle=new THREE.Mesh(new THREE.BoxGeometry(.075,.52,.075),new THREE.MeshLambertMaterial({color:0x8b5a31}));
+ handle.position.set(0,-.17,0);avatarHeldGroup.add(handle);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(type.endsWith('sword')?.12:.42,type.endsWith('sword')?.62:.14,.10),new THREE.MeshLambertMaterial({color:toolColor}));
+ head.position.set(0,.15,0);avatarHeldGroup.add(head);
+ avatarHeldGroup.position.set(.45,.72,-.10);
+ avatarHeldGroup.rotation.z=-.42;
+ avatarRigGroup.add(avatarHeldGroup);
+}
+function buildPlayerAvatarRig(){
+ if(avatarRigGroup)scene.remove(avatarRigGroup);
+ const g=new THREE.Group();
+ const part=(name,w,h,d,x,y,z,color)=>{
+  const mat=new THREE.MeshLambertMaterial({color});
+  avatarRigMaterials[name]=mat;
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y,z);g.add(mesh);avatarRigMeshes[name]=mesh;
+ };
+ // Block-style head, hair, torso, arms and legs, with separate editable materials.
+ part('skin',.48,.48,.48,0,1.48,0,avatarState.skin);
+ part('hair',.54,.18,.54,0,1.80,0,avatarState.hairColor);
+ part('shirt',.58,.68,.30,0,.91,0,avatarState.shirt);
+ part('armSkinL',.17,.62,.18,-.39,.94,0,avatarState.skin);
+ part('armSkinR',.17,.62,.18,.39,.94,0,avatarState.skin);
+ part('pantsL',.22,.55,.24,-.16,.29,0,avatarState.pants);
+ part('pantsR',.22,.55,.24,.16,.29,0,avatarState.pants);
+ // Eyes and nose give the voxel face a readable front.
+ const eyeMat=new THREE.MeshLambertMaterial({color:0x282522});
+ const eyeG=new THREE.BoxGeometry(.055,.055,.025);
+ for(const x of [-.12,.12]){
+  const eye=new THREE.Mesh(eyeG,eyeMat);eye.position.set(x,1.52,-.245);g.add(eye);
+ }
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.10),new THREE.MeshLambertMaterial({color:avatarState.skin}));
+ nose.position.set(0,1.39,-.27);g.add(nose);
+ g.position.set(player.x,player.y-1.65,player.z);
+ g.visible=false;scene.add(g);avatarRigGroup=g;refreshAvatarHeldItem();
+}
+function updateAvatarRigColors(){
+ if(!avatarRigGroup)return;
+ for(const [name,value] of Object.entries({
+  skin:avatarState.skin,armSkinL:avatarState.skin,armSkinR:avatarState.skin,
+  hair:avatarState.hairColor,shirt:avatarState.shirt,pantsL:avatarState.pants,pantsR:avatarState.pants
+ })){
+  if(avatarRigMaterials[name])avatarRigMaterials[name].color.set(value);
+ }
+ if(avatarRigMeshes.hair){
+  avatarRigMeshes.hair.visible=avatarState.hair!=='none';
+  avatarRigMeshes.hair.scale.set(
+   avatarState.hair==='long'?1.08:avatarState.hair==='spiky'?1.16:1,
+   avatarState.hair==='spiky'?1.45:avatarState.hair==='long'?1.15:1,
+   avatarState.hair==='long'?1.12:1
+  );
+ }
+}
+function syncPlayerCamera(){
+ if(avatarRigGroup){
+  avatarRigGroup.position.set(player.x,player.y-1.65,player.z);
+  avatarRigGroup.rotation.y=player.yaw;
+  avatarRigGroup.visible=thirdPersonMode;
+ }
+ if(thirdPersonMode){
+  const distance=4.2;
+  camera.position.set(player.x+Math.sin(player.yaw)*distance,player.y+1.15,player.z+Math.cos(player.yaw)*distance);
+  camera.lookAt(player.x,player.y-.18,player.z);
+ }else{
+  camera.position.set(player.x,player.y,player.z);
+  camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
+ }
+}
+function toggleCameraPerspective(){
+ thirdPersonMode=!thirdPersonMode;
+ syncPlayerCamera();
+ notify(thirdPersonMode?'Third-person view':'First-person view');
+}
+
+function applyAvatarToPreview(){
+ const panel=document.querySelector('#avatarDoll');
+ if(!panel)return;
+ const hair=panel.querySelector('.dollHair'),head=panel.querySelector('.dollHead'),body=panel.querySelector('.dollBody');
+ const arms=panel.querySelectorAll('.dollArm'),legs=panel.querySelectorAll('.dollLeg');
+ head.style.background=avatarState.skin;arms.forEach(a=>a.style.background=avatarState.skin);
+ hair.style.background=avatarState.hairColor;
+ hair.style.display=avatarState.hair==='none'?'none':'block';
+ hair.style.height=avatarState.hair==='spiky'?'19px':avatarState.hair==='long'?'27px':'14px';
+ hair.style.borderRadius=avatarState.hair==='long'?'8px 8px 6px 6px':'8px 8px 2px 2px';
+ hair.style.boxShadow=avatarState.hair==='long'?'0 18px 0 -2px '+avatarState.hairColor:'none';
+ const miniHair=document.querySelector('#miniAvatar');if(miniHair)miniHair.style.setProperty('--miniHair',avatarState.hairColor);
+ body.style.background=avatarState.shirt;legs.forEach(l=>l.style.background=avatarState.pants);
+ updateAvatarRigColors();
+ document.querySelector('#avatarPreviewName').textContent=avatarState.name.toUpperCase();
+ document.querySelector('#avatarName').textContent=avatarState.name.toUpperCase();
+ const mini=document.querySelector('#miniAvatar');
+ if(mini){mini.style.background=`linear-gradient(${avatarState.skin} 0 37%,${avatarState.shirt} 37% 70%,${avatarState.pants} 70%)`;mini.style.setProperty('--miniHair',avatarState.hairColor);}
+}
+function syncAvatarInputs(){
+ for(const [key,id] of [['skin','avatarSkin'],['hair','avatarHair'],['hairColor','avatarHairColor'],['shirt','avatarShirt'],['pants','avatarPants']]){
+  document.querySelector('#'+id).value=avatarState[key];
+ }
+ document.querySelector('#avatarPlayerName').value=avatarState.name;
+ applyAvatarToPreview();
+}
+function loadAvatar(){
+ try{const a=JSON.parse(localStorage.getItem('blockmania_avatar_v1')||'null');if(a&&typeof a==='object')avatarState={...avatarDefaults,...a};}catch(_){}
+ syncAvatarInputs();
+}
+function openAvatarEditor(){
+ syncAvatarInputs();
+ document.querySelector('#avatarOverlay').classList.add('open');
+ document.querySelector('#avatarOverlay').setAttribute('aria-hidden','false');
+ if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
+}
+function closeAvatarEditor(){
+ document.querySelector('#avatarOverlay').classList.remove('open');
+ document.querySelector('#avatarOverlay').setAttribute('aria-hidden','true');
+}
+for(const [key,id] of [['skin','avatarSkin'],['hair','avatarHair'],['hairColor','avatarHairColor'],['shirt','avatarShirt'],['pants','avatarPants']]){
+ document.querySelector('#'+id).addEventListener('change',e=>{avatarState[key]=e.target.value;applyAvatarToPreview();});
+}
+document.querySelector('#avatarPlayerName').addEventListener('input',e=>{avatarState.name=(e.target.value||'Survivor').slice(0,14);applyAvatarToPreview();});
+document.querySelector('#saveAvatar').addEventListener('click',()=>{
+ try{localStorage.setItem('blockmania_avatar_v1',JSON.stringify(avatarState));}catch(_){}
+ applyAvatarToPreview();closeAvatarEditor();notify('Avatar appearance saved');
+});
+document.querySelector('#avatarClose').addEventListener('click',closeAvatarEditor);
+document.querySelector('#avatarOverlay').addEventListener('click',e=>{if(e.target.id==='avatarOverlay')closeAvatarEditor();});
+document.querySelector('#openAvatarFromMenu').addEventListener('click',openAvatarEditor);
+document.querySelector('#openAvatarFromInventory').addEventListener('click',openAvatarEditor);
+document.querySelector('#editAvatarInline').addEventListener('click',openAvatarEditor);
+document.querySelector('#playGame').addEventListener('click',()=>{
+ const button=document.querySelector('#playGame');
+ button.disabled=true;button.textContent='LOADING WORLD…';
+ gameStarted=true;
+ document.querySelector('#titleScreen').classList.add('hidden');
+ const loading=document.querySelector('#loadingScreen');
+ if(meshBuildQueue.length)loading.classList.add('visible');
+ else button.disabled=false;
+ notify('Welcome to BLOCKMANIA, '+avatarState.name+'!');
+});
+loadAvatar();
+buildPlayerAvatarRig();updateAvatarRigColors();
+
+let displayedBiomeId='';
+function updateBiomeSubtitle(){
+ const biome=biomeAt(Math.floor(player.x),Math.floor(player.z));
+ if(biome.id!==displayedBiomeId){
+  displayedBiomeId=biome.id;
+  document.querySelector('#logo small').textContent=biome.name.toUpperCase()+' · WORLD 1,048,576×1,048,576';
+ }
+}
+updateBiomeSubtitle();
+camera.position.set(player.x,player.y,player.z);
+const keys={};
+let locked=false,lookTouch=null,lastTouch=null;
+const joy={x:0,y:0};
+function forward(){return new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));}
+function isSolid(x,y,z){
+ const type=voxelAt(Math.floor(x),Math.floor(y),Math.floor(z));return !!type&&type!=='torch';
+}
+function movePlayer(dt){
+ const avatarOverlayOpen=document.querySelector('#avatarOverlay')?.classList.contains('open');
+ if(!gameStarted||inventoryOpen||crafterOpen||avatarOverlayOpen){syncPlayerCamera();return;}
+ let f=0,side=0;
+ if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;
+ if(keys.KeyA||keys.ArrowLeft)side--;if(keys.KeyD||keys.ArrowRight)side++;
+ f+=-joy.y;side+=joy.x;
+ const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+ let vx=-sin*f+cos*side,vz=-cos*f-sin*side;
+ const length=Math.hypot(vx,vz);
+ if(length>1e-5){const scale=5.1*dt/Math.max(1,length);vx*=scale;vz*=scale;}
+ const nx=player.x+vx,nz=player.z+vz;
+ if(nx>1&&nz>1&&nx<WORLD_SIZE-1&&nz<WORLD_SIZE-1){
+  if(!isSolid(nx,player.y-1.55,player.z)&&!isSolid(nx,player.y-.55,player.z))player.x=nx;
+  if(!isSolid(player.x,player.y-1.55,nz)&&!isSolid(player.x,player.y-.55,nz))player.z=nz;
+ }
+ player.vy-=19*dt;
+ let nextY=player.y+player.vy*dt;
+ const feet=nextY-1.65;
+ if(player.vy<=0&&isSolid(player.x,feet,player.z)){
+  const groundY=Math.floor(feet);nextY=groundY+2.65;player.vy=0;player.onGround=true;
+ }else player.onGround=false;
+ if(nextY<WORLD_BOTTOM+2){player.x=SPAWN_X;player.z=SPAWN_Z;nextY=findSurface(SPAWN_X,SPAWN_Z)+2.7;player.vy=0;}
+ player.y=nextY;
+ syncPlayerCamera();
+}
+const raycaster=new THREE.Raycaster();
+function targetBlock(){
+ raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+ const meshes=[];for(const ch of chunks.values())meshes.push(...ch.meshes);
+ const hits=raycaster.intersectObjects(meshes,false);
+ return hits.find(h=>h.distance<6)||null;
+}
+function blockPositionFromHit(h){
+ const n=h.face.normal;
+ return {x:Math.floor(h.point.x-n.x*.01),y:Math.floor(h.point.y-n.y*.01),z:Math.floor(h.point.z-n.z*.01)};
+}
+function interactCrafter(){
+ const h=targetBlock();if(!h)return false;
+ const p=blockPositionFromHit(h),type=voxelAt(p.x,p.y,p.z);
+ if(type==='crafter'){setCrafterOpen(true);return true;}
+ if(type==='bed'){sleepInBed();return true;}
+ if(type==='chest')return openVillageChest(p.x,p.y,p.z);
+ return false;
+}
+function interactUseTarget(){
+ if(interactVillager())return true;
+ return interactCrafter();
+}
+function sleepInBed(){
+ if(daylightFactor>.40){notify('You can only sleep at night');return;}
+ dayPhase=.31;dayNumber++;notify('Good morning! Day '+dayNumber);
+ updateDayNight(0);
+}
+function mine(){
+ if(tryAttackAnimal())return;
+ const h=targetBlock();if(!h){notify('Aim at a block within 6 blocks');return;}
+ const n=h.face.normal;
+ const x=Math.floor(h.point.x-n.x*.01),y=Math.floor(h.point.y-n.y*.01),z=Math.floor(h.point.z-n.z*.01);
+ deleteBlock(x,y,z);
+}
+function place(){
+ if(interactCrafter())return;
+ const stack=inventory[activeHotbar];
+ if(!stack||stack.count<1){notify('Selected hotbar slot is empty');return;}
+ const selected=stack.type;
+ const placeable=new Set(['grass','dark_grass','light_grass','pink_grass','orange_grass','dirt','dark_dirt','light_dirt','pink_dirt','orange_dirt','stone','deepstone','wood','wood_dark','wood_light','wood_pink','wood_orange','wood_birch','wood_redwood','wood_jungle','wood_acacia','wood_swamp','leaves','leaves_dark','leaves_light','leaves_pink','leaves_orange','leaves_birch','leaves_redwood','leaves_jungle','leaves_acacia','leaves_swamp','snow','sand','yellow_ground','purple_ground','planks','slab','door','crafter','bed','torch','glass','chest','path']);
+ if(!placeable.has(selected)){notify('That item is not a placeable block');return;}
+ const h=targetBlock();if(!h){notify('Aim at a block face');return;}
+ const n=h.face.normal;
+ const x=Math.floor(h.point.x+n.x*.01),y=Math.floor(h.point.y+n.y*.01),z=Math.floor(h.point.z+n.z*.01);
+ if(Math.hypot(x+.5-player.x,z+.5-player.z)<.9&&Math.abs(y+.5-player.y)<1.8){notify('Too close to place there');return;}
+ if(voxelAt(x,y,z)){notify('That space is occupied');return;}
+ if(selected==='door'){
+  if(voxelAt(x,y+1,z)){notify('Not enough space for a door');return;}
+  const alongX=Math.abs(Math.sin(player.yaw))>Math.abs(Math.cos(player.yaw));
+  const suffix=alongX?'_x':'_z';
+  if(!setBlock(x,y,z,'door_bottom'+suffix))return;
+  if(!setBlock(x,y+1,z,'door_top'+suffix)){
+   const lower=key(x,y,z);edits.set(lower,null);voxelMap.delete(lower);
+   const ch=chunks.get(chunkKey(Math.floor(x/CHUNK_SIZE),Math.floor(z/CHUNK_SIZE)));
+   if(ch)ch.voxelKeys=ch.voxelKeys.filter(q=>q!==lower);
+   rebuildTouched(x,y,z);return;
+  }
+ }else if(selected==='bed'){
+  if(!voxelAt(x,y-1,z)){notify('Place the bed on solid ground');return;}
+  if(!setBlock(x,y,z,'bed'))return;
+ }else{
+  if(!setBlock(x,y,z,selected))return;
+ }
+ consumeActiveItem(1);
+}
+addEventListener('keydown',e=>{
+ if((e.key==='e'||e.key==='E'||e.key==='i'||e.key==='I')&&!e.repeat){
+  if(!gameStarted)return;
+  if(crafterOpen)setCrafterOpen(false);else setInventoryOpen(!inventoryOpen);
+  e.preventDefault();return;
+ }
+ if(e.code==='KeyV'&&!e.repeat&&!inventoryOpen&&!crafterOpen){toggleCameraPerspective();return;}
+ if(e.key==='Escape'&&(inventoryOpen||crafterOpen||document.querySelector('#avatarOverlay').classList.contains('open'))){setInventoryOpen(false);setCrafterOpen(false);closeAvatarEditor();return;}
+ if(inventoryOpen||crafterOpen||!gameStarted)return;
+ keys[e.code]=true;
+ if(e.code==='Space'&&player.onGround){player.vy=7.2;e.preventDefault();}
+ if(/^[1-9]$/.test(e.key)){activeHotbar=Number(e.key);renderHotbar();if(avatarRigGroup)refreshAvatarHeldItem();}else if(e.key==='0'){activeHotbar=10;renderHotbar();if(avatarRigGroup)refreshAvatarHeldItem();}
+});
+addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(matchMedia('(pointer:fine)').matches&&!locked)renderer.domElement.requestPointerLock?.();});
+document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+document.addEventListener('mousemove',e=>{
+ if(locked){player.yaw-=e.movementX*.0023;player.pitch-=e.movementY*.0023;player.pitch=Math.max(-1.48,Math.min(1.48,player.pitch));}
+});
+renderer.domElement.addEventListener('contextmenu',e=>{e.preventDefault();place();});
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===0&&locked)mine();});
+function bindMobilePress(id,action){
+ const el=document.querySelector(id);
+ el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();action();},{passive:false});
+ el.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
+}
+// pointerdown reacts immediately and independently for each finger. This lets
+// a second finger press JUMP while the first remains captured by the joystick.
+bindMobilePress('#mine',mine);
+bindMobilePress('#place',place);
+bindMobilePress('#jump',()=>{if(player.onGround)player.vy=7.2;});
+bindMobilePress('#mode',toggleCameraPerspective);
+// USE is deliberately click-driven on touchscreens. Opening the overlay on
+// pointerdown changes the element underneath the finger; Android can then
+// retarget the synthetic click to the newly opened overlay and close it again.
+const useButton=document.querySelector('#use');
+useButton.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(!gameStarted){return;}
+ if(!interactUseTarget())notify('Aim at a Crafter, Bed, Chest or Villager');
+});
+
+// Mobile joystick
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');
+let stickId=null;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(stickId);joyMove(e);},{passive:false});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)joyMove(e);});
+function joyMove(e){
+ const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy),lim=39,k=Math.min(1,lim/(len||1));
+ joy.x=dx*k/lim;joy.y=dy*k/lim;nub.style.transform=`translate(${joy.x*39}px,${joy.y*39}px)`;
+}
+function joyEnd(e){if(e.pointerId===stickId){stickId=null;joy.x=joy.y=0;nub.style.transform='';}}
+stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
+
+// Touch-drag on the right half controls the camera.
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='touch'&&e.clientX>innerWidth*.38&&lookTouch===null){lookTouch=e.pointerId;lastTouch={x:e.clientX,y:e.clientY};try{renderer.domElement.setPointerCapture(e.pointerId);}catch(_){}}
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(lookTouch===e.pointerId&&lastTouch){
+  player.yaw-=(e.clientX-lastTouch.x)*.006;player.pitch-=(e.clientY-lastTouch.y)*.006;
+  player.pitch=Math.max(-1.48,Math.min(1.48,player.pitch));lastTouch={x:e.clientX,y:e.clientY};
+ }
+});
+function endLook(e){if(e.pointerId===lookTouch){lookTouch=null;lastTouch=null;}}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
+
+let last=performance.now(),chunkUpdateTimer=0,lightingTimer=0;
+const frameInterval=isTouchDevice?1000/30:0;
+function updateWorldLighting(dt){
+ const px=Math.floor(player.x),pz=Math.floor(player.z);
+ const belowSurface=player.y<surfaceHeight(px,pz)-1.2;
+ const covered=!!voxelAt(px,Math.floor(player.y+1.7),pz);
+ const target=belowSurface&&covered?1:0;
+ undergroundBlend=THREE.MathUtils.damp(undergroundBlend,target,3.2,dt);
+ hemi.intensity=THREE.MathUtils.lerp(.30+1.35*daylightFactor,.20,undergroundBlend);
+ sun.intensity=THREE.MathUtils.lerp(.10+1.85*daylightFactor,.08,undergroundBlend);
+ scene.background.copy(skyTint).lerp(caveTint,undergroundBlend);
+ scene.fog.color.copy(skyTint).lerp(caveTint,undergroundBlend);
+ scene.fog.near=THREE.MathUtils.lerp(26,10,undergroundBlend);
+ scene.fog.far=THREE.MathUtils.lerp(78,38,undergroundBlend);
+}
+function animate(now){
+ requestAnimationFrame(animate);
+ if(frameInterval&&now-last<frameInterval)return;
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ movePlayer(dt);
+ updateAnimals(dt);
+ updateVillagers(dt);
+ updateDayNight(dt);
+ lightingTimer+=dt;if(lightingTimer>=.12){updateWorldLighting(lightingTimer);lightingTimer=0;updateBiomeSubtitle();}
+ chunkUpdateTimer+=dt;
+ if(chunkUpdateTimer>.35){updateChunks();chunkUpdateTimer=0;}
+ processMeshBuildQueue(isTouchDevice?1:2);
+ renderer.render(scene,camera);
+}
+updateChunks(true);
+updateDayNight(0);
+function resizeGame(){
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight,false);
+}
+addEventListener('resize',resizeGame);
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resizeGame));
+document.addEventListener('webkitfullscreenchange',()=>requestAnimationFrame(resizeGame));
+requestAnimationFrame(animate);
+</script>
+<script>
+(function(){
+ function showFatal(message){
+  var box=document.getElementById('fatal');
+  if(!box)return;
+  box.style.display='block';
+  box.textContent='BLOCKMANIA could not start: '+String(message||'Unknown startup error').slice(0,220)+' · Reload the page. If this keeps happening, open the game in Chrome from a local web server.';
+ }
+ window.addEventListener('error',function(e){
+  if(e&&e.message)showFatal(e.message);
+  else if(e&&e.target&&e.target.tagName==='SCRIPT')showFatal('A game script or Three.js could not load.');
+ },true);
+ window.addEventListener('unhandledrejection',function(e){
+  var r=e&&e.reason;showFatal(r&&r.message?r.message:r||'Startup promise failed');
+ });
+})();
+</script>
+</body></html>
