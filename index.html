@@ -167,7 +167,7 @@
 <div id="loadingScreen" aria-live="polite"><div id="loadingCard"><div id="loadingTitle">PREPARING YOUR WORLD</div><div id="loadingDetail">Building nearby terrain…</div><div id="loadingTrack"><div id="loadingFill"></div></div></div></div>
 <div id="hud">
  <div id="logo" class="panel"><div>▦ BLOCKMANIA <small>3D VOXEL SANDBOX · 1,048,576×1,048,576</small></div><div id="logoActions"><button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button></div></div>
- <div id="stats"><div class="panel">🪵 <span id="wood">0</span></div><div class="panel">🪨 <span id="stone">0</span></div><div class="panel">🧩 <span id="chunkCount">0</span>/25</div><div class="panel">☀️ DAY <span id="day">1</span> <small id="clock">09:00</small></div></div>
+ <div id="stats"><div class="panel">🪵 <span id="wood">0</span></div><div class="panel">🪨 <span id="stone">0</span></div><div class="panel">🧩 <span id="chunkCount">0</span>/<span id="chunkLimit">25</span></div><div class="panel">☀️ DAY <span id="day">1</span> <small id="clock">09:00</small></div></div>
  <div id="coordinatePanel" class="panel">XYZ&nbsp; <b id="coordinates">1536 / 6 / 1536</b></div>
  <div id="help" class="panel">WASD · mouse to look · click mine · right-click place · Space jump · E inventory · right-click/use Crafter</div>
  
@@ -317,6 +317,7 @@
  });
  window.__bmShowFatal=function(message){
   const box=$('fatal');box.style.display='block';
+  box.style.position='fixed';box.style.zIndex='200';box.style.left='12px';box.style.right='12px';box.style.top='12px';
   box.textContent='BLOCKMANIA could not start: '+String(message||'Unknown startup error').slice(0,220)+'. Check your connection and reload.';
   $('loadingScreen').classList.remove('visible');
   $('titleScreen').classList.remove('hidden');
@@ -456,7 +457,8 @@ function updateDayNight(dt){
 }
 
 
-const WORLD_SIZE=1048576, BIOME_SIZE=32768, CHUNK_SIZE=16, CHUNK_RADIUS=isTouchDevice?1:2, WORLD_BOTTOM=-64;
+const WORLD_SIZE=1048576, BIOME_SIZE=32768, CHUNK_SIZE=16, CHUNK_RADIUS=isTouchDevice?0:2, WORLD_BOTTOM=-64;
+document.querySelector('#chunkLimit').textContent=(CHUNK_RADIUS*2+1)**2;
 const WORLD_CENTER=WORLD_SIZE/2, SPAWN_X=WORLD_CENTER+.5, SPAWN_Z=WORLD_CENTER+.5;
 const WORLD_MAX=WORLD_SIZE-1;
 const blockGeometry=new THREE.BufferGeometry();
