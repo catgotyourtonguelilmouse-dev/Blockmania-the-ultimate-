@@ -272,8 +272,78 @@
   </div>
  </div>
 </div>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+<script>
+/* Menu and avatar controls are deliberately independent of the 3D engine. */
+(function(){
+ const $=id=>document.getElementById(id);
+ const defaults={skin:'#f0c49b',hair:'short',hairColor:'#30221b',shirt:'#3d7c78',pants:'#39434d',name:'Survivor'};
+ let avatar={...defaults};
+ try{avatar={...defaults,...JSON.parse(localStorage.getItem('blockmania_avatar_v1')||'{}')};}catch(_){}
+ function paint(){
+  const doll=$('avatarDoll'); if(!doll)return;
+  const set=(sel,prop,val)=>{const el=doll.querySelector(sel);if(el)el.style[prop]=val;};
+  set('.dollHead','background',avatar.skin);doll.querySelectorAll('.dollArm').forEach(x=>x.style.background=avatar.skin);
+  set('.dollHair','background',avatar.hairColor);set('.dollHair','display',avatar.hair==='none'?'none':'block');
+  set('.dollHair','height',avatar.hair==='spiky'?'19px':avatar.hair==='long'?'27px':'14px');
+  set('.dollHair','borderRadius',avatar.hair==='long'?'8px 8px 6px 6px':'8px 8px 2px 2px');
+  set('.dollBody','background',avatar.shirt);doll.querySelectorAll('.dollLeg').forEach(x=>x.style.background=avatar.pants);
+  $('avatarPreviewName').textContent=avatar.name.toUpperCase();
+  $('avatarName').textContent=avatar.name.toUpperCase();
+  const mini=$('miniAvatar'); if(mini){mini.style.background=`linear-gradient(${avatar.skin} 0 37%,${avatar.shirt} 37% 70%,${avatar.pants} 70%)`;mini.style.setProperty('--miniHair',avatar.hairColor);}
+ }
+ function sync(){
+  for(const [key,id] of [['skin','avatarSkin'],['hair','avatarHair'],['hairColor','avatarHairColor'],['shirt','avatarShirt'],['pants','avatarPants']])$(id).value=avatar[key];
+  $('avatarPlayerName').value=avatar.name;paint();
+ }
+ function openAvatar(){sync();$('avatarOverlay').classList.add('open');$('avatarOverlay').setAttribute('aria-hidden','false');}
+ function closeAvatar(){$('avatarOverlay').classList.remove('open');$('avatarOverlay').setAttribute('aria-hidden','true');}
+ for(const [key,id] of [['skin','avatarSkin'],['hair','avatarHair'],['hairColor','avatarHairColor'],['shirt','avatarShirt'],['pants','avatarPants']]){
+  $(id).addEventListener('change',e=>{avatar[key]=e.target.value;paint();});
+ }
+ $('avatarPlayerName').addEventListener('input',e=>{avatar.name=(e.target.value||'Survivor').slice(0,14);paint();});
+ $('saveAvatar').addEventListener('click',()=>{try{localStorage.setItem('blockmania_avatar_v1',JSON.stringify(avatar));}catch(_){}paint();closeAvatar();});
+ ['openAvatarFromMenu','openAvatarFromInventory','editAvatarInline'].forEach(id=>$(id).addEventListener('click',openAvatar));
+ $('avatarClose').addEventListener('click',closeAvatar);
+ $('avatarOverlay').addEventListener('click',e=>{if(e.target.id==='avatarOverlay')closeAvatar();});
+ $('playGame').addEventListener('click',()=>{
+  const btn=$('playGame'); if(btn.disabled||window.__bmStarting)return;
+  window.__bmStarting=true;btn.disabled=true;btn.textContent='LOADING ENGINE…';
+  $('titleScreen').classList.add('hidden');
+  $('loadingTitle').textContent='STARTING BLOCKMANIA';
+  $('loadingDetail').textContent='Loading the 3D engine…';
+  $('loadingFill').style.width='8%';$('loadingScreen').classList.add('visible');
+  window.__bmStartGame();
+ });
+ window.__bmShowFatal=function(message){
+  const box=$('fatal');box.style.display='block';
+  box.textContent='BLOCKMANIA could not start: '+String(message||'Unknown startup error').slice(0,220)+'. Check your connection and reload.';
+  $('loadingScreen').classList.remove('visible');
+  $('titleScreen').classList.remove('hidden');
+  const btn=$('playGame');btn.disabled=false;btn.textContent='▶ PLAY WORLD';
+  window.__bmStarting=false;
+ };
+ window.__bmStartGame=async function(){
+  try{
+   let THREE;
+   try{THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');}
+   catch(firstError){
+    $('loadingDetail').textContent='Trying backup engine source…';
+    THREE=await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+   }
+   $('loadingTitle').textContent='BUILDING YOUR WORLD';
+   $('loadingDetail').textContent='Preparing terrain and creatures…';
+   $('loadingFill').style.width='18%';
+   await new Promise(resolve=>setTimeout(resolve,80));
+   initializeBlockmaniaEngine(THREE);
+  }catch(error){window.__bmShowFatal(error&&error.message?error.message:error);}
+ };
+ paint();
+})();
+</script>
+
+<script>
+function initializeBlockmaniaEngine(THREE){
 // Android Chrome fullscreen: invoked directly from a real button tap so the
 // browser's user-activation requirement is respected. If the browser blocks
 // fullscreen (some file viewers do), keep the game usable and show a message.
@@ -326,7 +396,7 @@ root.appendChild(renderer.domElement);
 renderer.domElement.addEventListener('webglcontextlost',e=>{
  e.preventDefault();
  const fatal=document.querySelector('#fatal');
- if(fatal){fatal.style.display='block';fatal.textContent='Graphics memory was exhausted. Reload and use the mobile performance build.';}
+ if(fatal){fatal.style.display='block';fatal.textContent='Graphics memory was exhausted. Reload the page and try again.';}
 });
 
 const hemi=new THREE.HemisphereLight(0xdaf2ff,0x63784c,1.7);
@@ -2297,40 +2367,6 @@ function loadAvatar(){
  try{const a=JSON.parse(localStorage.getItem('blockmania_avatar_v1')||'null');if(a&&typeof a==='object')avatarState={...avatarDefaults,...a};}catch(_){}
  syncAvatarInputs();
 }
-function openAvatarEditor(){
- syncAvatarInputs();
- document.querySelector('#avatarOverlay').classList.add('open');
- document.querySelector('#avatarOverlay').setAttribute('aria-hidden','false');
- if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();
-}
-function closeAvatarEditor(){
- document.querySelector('#avatarOverlay').classList.remove('open');
- document.querySelector('#avatarOverlay').setAttribute('aria-hidden','true');
-}
-for(const [key,id] of [['skin','avatarSkin'],['hair','avatarHair'],['hairColor','avatarHairColor'],['shirt','avatarShirt'],['pants','avatarPants']]){
- document.querySelector('#'+id).addEventListener('change',e=>{avatarState[key]=e.target.value;applyAvatarToPreview();});
-}
-document.querySelector('#avatarPlayerName').addEventListener('input',e=>{avatarState.name=(e.target.value||'Survivor').slice(0,14);applyAvatarToPreview();});
-document.querySelector('#saveAvatar').addEventListener('click',()=>{
- try{localStorage.setItem('blockmania_avatar_v1',JSON.stringify(avatarState));}catch(_){}
- applyAvatarToPreview();closeAvatarEditor();notify('Avatar appearance saved');
-});
-document.querySelector('#avatarClose').addEventListener('click',closeAvatarEditor);
-document.querySelector('#avatarOverlay').addEventListener('click',e=>{if(e.target.id==='avatarOverlay')closeAvatarEditor();});
-document.querySelector('#openAvatarFromMenu').addEventListener('click',openAvatarEditor);
-document.querySelector('#openAvatarFromInventory').addEventListener('click',openAvatarEditor);
-document.querySelector('#editAvatarInline').addEventListener('click',openAvatarEditor);
-document.querySelector('#playGame').addEventListener('click',()=>{
- const button=document.querySelector('#playGame');
- button.disabled=true;button.textContent='LOADING WORLD…';
- gameStarted=true;
- document.querySelector('#titleScreen').classList.add('hidden');
- const loading=document.querySelector('#loadingScreen');
- if(meshBuildQueue.length)loading.classList.add('visible');
- else button.disabled=false;
- notify('Welcome to BLOCKMANIA, '+avatarState.name+'!');
-});
-loadAvatar();
 buildPlayerAvatarRig();updateAvatarRigColors();
 
 let displayedBiomeId='';
@@ -2539,6 +2575,7 @@ function animate(now){
  processMeshBuildQueue(isTouchDevice?1:2);
  renderer.render(scene,camera);
 }
+gameStarted=true;
 updateChunks(true);
 updateDayNight(0);
 function resizeGame(){
@@ -2549,14 +2586,16 @@ addEventListener('resize',resizeGame);
 document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resizeGame));
 document.addEventListener('webkitfullscreenchange',()=>requestAnimationFrame(resizeGame));
 requestAnimationFrame(animate);
+}
 </script>
 <script>
 (function(){
  function showFatal(message){
+  if(window.__bmShowFatal){window.__bmShowFatal(message);return;}
   var box=document.getElementById('fatal');
   if(!box)return;
   box.style.display='block';
-  box.textContent='BLOCKMANIA could not start: '+String(message||'Unknown startup error').slice(0,220)+' · Reload the page. If this keeps happening, open the game in Chrome from a local web server.';
+  box.textContent='BLOCKMANIA could not start: '+String(message||'Unknown startup error').slice(0,220);
  }
  window.addEventListener('error',function(e){
   if(e&&e.message)showFatal(e.message);
