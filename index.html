@@ -385,12 +385,12 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x8bc9e8);
 scene.fog=new THREE.Fog(0x8bc9e8,26,78);
 
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,220);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);
 const isTouchDevice=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true});
 // Mobile browsers often report a DPR of 2.5–3.0. Rendering the entire scene
 // at that density is expensive; a 1x internal buffer is much faster on phones.
-renderer.setPixelRatio(isTouchDevice?1:Math.min(devicePixelRatio,1.35));
+renderer.setPixelRatio(isTouchDevice?0.82:Math.min(devicePixelRatio,1.25));
 renderer.setSize(innerWidth,innerHeight,false);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 root.appendChild(renderer.domElement);
@@ -457,7 +457,7 @@ function updateDayNight(dt){
 }
 
 
-const WORLD_SIZE=1048576, BIOME_SIZE=32768, CHUNK_SIZE=16, CHUNK_RADIUS=isTouchDevice?0:2, WORLD_BOTTOM=-64;
+const WORLD_SIZE=1048576, BIOME_SIZE=32768, CHUNK_SIZE=16, CHUNK_RADIUS=isTouchDevice?5:6, WORLD_BOTTOM=-64;
 document.querySelector('#chunkLimit').textContent=(CHUNK_RADIUS*2+1)**2;
 const WORLD_CENTER=WORLD_SIZE/2, SPAWN_X=WORLD_CENTER+.5, SPAWN_Z=WORLD_CENTER+.5;
 const WORLD_MAX=WORLD_SIZE-1;
@@ -971,6 +971,27 @@ function unloadAnimalsForChunk(ck){
  }
  animalChunks.delete(ck);
 }
+
+function moveGroundMob(mob,speed,step){
+ const dx=mob.targetX-mob.x,dz=mob.targetZ-mob.z,dist=Math.hypot(dx,dz);
+ if(dist<0.0001)return false;
+ const nx=mob.x+dx/(dist||1)*speed*step;
+ const nz=mob.z+dz/(dist||1)*speed*step;
+ const currentY=surfaceHeight(mob.x,mob.z);
+ const nextY=surfaceHeight(nx,nz);
+ if(isWaterArea(nx,nz)||Math.abs(nextY-currentY)>1.05){mob.stepHeight=0;return false;}
+ const feet=Math.floor(currentY+0.05);
+ const low=isSolid(nx,feet,nz);
+ const high=isSolid(nx,feet+1,nz);
+ if(low){
+  // One block high: step onto it if the next body space is clear.
+  if(high||isSolid(nx,feet+2,nz)){mob.stepHeight=0;return false;}
+  mob.x=nx;mob.z=nz;mob.stepHeight=1;
+ }else{
+  mob.x=nx;mob.z=nz;mob.stepHeight=0;
+ }
+ return true;
+}
 let animalTimer=0;
 function updateAnimals(dt){
  animalTimer+=dt;
@@ -991,10 +1012,14 @@ function updateAnimals(dt){
    }
   }else{
    const speed=.45;
-   a.x+=dx/(dist||1)*speed*step;a.z+=dz/(dist||1)*speed*step;
-   a.group.rotation.y=Math.atan2(dx,dz);
+   if(!moveGroundMob(a,speed,step)){
+    a.wander=0;
+    a.targetX=a.x;a.targetZ=a.z;
+   }else{
+    a.group.rotation.y=Math.atan2(dx,dz);
+   }
   }
-  a.group.position.set(a.x,surfaceHeight(a.x,a.z)+.02+Math.sin(a.phase)*.015,a.z);
+  a.group.position.set(a.x,surfaceHeight(a.x,a.z)+(a.stepHeight||0)+.02+Math.sin(a.phase)*.015,a.z);
   const legs=a.group.userData.legs||[];
   legs.forEach((leg,i)=>{leg.rotation.x=Math.sin(a.phase+(i%2)*Math.PI)*.17;});
  }
@@ -1202,10 +1227,14 @@ function updateVillagers(dt){
    v.targetZ=v.homeZ+Math.sin(a)*(2+seeded(Math.floor(v.z),Math.floor(v.x),3521)*5);
    if(isWaterArea(v.targetX,v.targetZ)){v.targetX=v.x;v.targetZ=v.z;}
   }else{
-   v.x+=dx/(dist||1)*.26*step;v.z+=dz/(dist||1)*.26*step;
-   v.group.rotation.y=Math.atan2(dx,dz);
+   if(!moveGroundMob(v,.26,step)){
+    v.wander=0;
+    v.targetX=v.x;v.targetZ=v.z;
+   }else{
+    v.group.rotation.y=Math.atan2(dx,dz);
+   }
   }
-  v.group.position.set(v.x,surfaceHeight(v.x,v.z)+.02+Math.sin(v.phase)*.012,v.z);
+  v.group.position.set(v.x,surfaceHeight(v.x,v.z)+(v.stepHeight||0)+.02+Math.sin(v.phase)*.012,v.z);
  }
 }
 function openVillageChest(x,y,z){
@@ -1649,6 +1678,7 @@ const waterMaterial=new THREE.MeshBasicMaterial({
 });
 
 function buildChunkMesh(chunk){
+ chunk.meshReady=false;
  for(const mesh of chunk.meshes){scene.remove(mesh);mesh.geometry.dispose();}
  chunk.meshes=[];
  if(chunk.waterMesh){scene.remove(chunk.waterMesh);chunk.waterMesh.geometry.dispose();chunk.waterMesh=null;}
@@ -1734,6 +1764,7 @@ function buildChunkMesh(chunk){
   scene.add(chunk.waterMesh);
  }
 
+ chunk.meshReady=true;
 }
 function generateChunk(cx,cz){
  const ck=chunkKey(cx,cz);if(chunks.has(ck))return chunks.get(ck);
@@ -1794,6 +1825,10 @@ function generateChunk(cx,cz){
  }
 }
 function unloadChunk(chunk){
+ const qIndex=meshBuildQueue.indexOf(chunk.key);
+ if(qIndex>=0)meshBuildQueue.splice(qIndex,1);
+ meshBuildPending.delete(chunk.key);
+
  unloadAnimalsForChunk(chunk.key);
  unloadVillagersForChunk(chunk.key);
  if(chunk.decorGroup)scene.remove(chunk.decorGroup);
@@ -1806,49 +1841,62 @@ function unloadChunk(chunk){
 }
 const meshBuildQueue=[];
 const meshBuildPending=new Set();
+const chunkGenerationQueue=[];
+const chunkGenerationPending=new Set();
 function queueChunkMesh(chunkKeyValue){
  if(!meshBuildPending.has(chunkKeyValue)){meshBuildPending.add(chunkKeyValue);meshBuildQueue.push(chunkKeyValue);}
 }
-function processMeshBuildQueue(limit=2){
- const total=Math.max(1,meshBuildQueue.length+chunks.size);
+function processChunkGenerationQueue(limit=1){
+ for(let i=0;i<limit&&chunkGenerationQueue.length;i++){
+  const item=chunkGenerationQueue.shift(),ck=chunkKey(item.cx,item.cz);
+  chunkGenerationPending.delete(ck);
+  if(chunks.has(ck))continue;
+  const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE);
+  if(Math.abs(item.cx-pcx)>CHUNK_RADIUS||Math.abs(item.cz-pcz)>CHUNK_RADIUS)continue;
+  const chunk=generateChunk(item.cx,item.cz);
+  queueChunkMesh(chunk.key);
+  queueChunkMesh(chunkKey(item.cx-1,item.cz));queueChunkMesh(chunkKey(item.cx+1,item.cz));
+  queueChunkMesh(chunkKey(item.cx,item.cz-1));queueChunkMesh(chunkKey(item.cx,item.cz+1));
+ }
+}
+function processMeshBuildQueue(limit=1){
  for(let i=0;i<limit&&meshBuildQueue.length;i++){
   const ck=meshBuildQueue.shift();meshBuildPending.delete(ck);
   const chunk=chunks.get(ck);if(chunk)buildChunkMesh(chunk);
  }
  const loading=document.querySelector('#loadingScreen');
  if(loading&&loading.classList.contains('visible')){
-  const remaining=meshBuildQueue.length;
-  const done=total-remaining;
-  const fill=document.querySelector('#loadingFill');
-  const detail=document.querySelector('#loadingDetail');
+  const remaining=chunkGenerationQueue.length+meshBuildQueue.length;
+  const total=Math.max(1,chunkGenerationQueue.length+meshBuildQueue.length+chunks.size);
+  const done=Math.max(0,total-remaining);
+  const fill=document.querySelector('#loadingFill'),detail=document.querySelector('#loadingDetail');
   if(fill)fill.style.width=Math.min(100,done/total*100)+'%';
   if(detail)detail.textContent=remaining?`Preparing terrain · ${done}/${total} sections`:'Finishing world setup…';
   if(!remaining)loading.classList.remove('visible');
  }
 }
 function updateChunks(force=false){
- const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE);
- const needed=[];
+ const pcx=Math.floor(player.x/CHUNK_SIZE),pcz=Math.floor(player.z/CHUNK_SIZE),needed=[];
  for(let dx=-CHUNK_RADIUS;dx<=CHUNK_RADIUS;dx++)for(let dz=-CHUNK_RADIUS;dz<=CHUNK_RADIUS;dz++){
   const cx=pcx+dx,cz=pcz+dz;
   if(cx>=0&&cz>=0&&cx<WORLD_SIZE/CHUNK_SIZE&&cz<WORLD_SIZE/CHUNK_SIZE)needed.push([cx,cz]);
  }
- let changed=false;const rebuild=new Set();
- const markNeighborhood=(cx,cz)=>{
-  rebuild.add(chunkKey(cx,cz));rebuild.add(chunkKey(cx-1,cz));rebuild.add(chunkKey(cx+1,cz));
-  rebuild.add(chunkKey(cx,cz-1));rebuild.add(chunkKey(cx,cz+1));
- };
+ needed.sort((a,b)=>Math.hypot(a[0]-pcx,a[1]-pcz)-Math.hypot(b[0]-pcx,b[1]-pcz));
  for(const [cx,cz] of needed){
-  if(!chunks.has(chunkKey(cx,cz))){generateChunk(cx,cz);changed=true;markNeighborhood(cx,cz);}
+  const ck=chunkKey(cx,cz);
+  if(!chunks.has(ck)&&!chunkGenerationPending.has(ck)){chunkGenerationPending.add(ck);chunkGenerationQueue.push({cx,cz});}
  }
  for(const chunk of [...chunks.values()]){
-  if(Math.abs(chunk.cx-pcx)>CHUNK_RADIUS||Math.abs(chunk.cz-pcz)>CHUNK_RADIUS){
-   const cx=chunk.cx,cz=chunk.cz;unloadChunk(chunk);changed=true;markNeighborhood(cx,cz);
+  if(Math.abs(chunk.cx-pcx)>CHUNK_RADIUS||Math.abs(chunk.cz-pcz)>CHUNK_RADIUS)unloadChunk(chunk);
+ }
+ for(let i=chunkGenerationQueue.length-1;i>=0;i--){
+  const item=chunkGenerationQueue[i];
+  if(Math.abs(item.cx-pcx)>CHUNK_RADIUS||Math.abs(item.cz-pcz)>CHUNK_RADIUS){
+   chunkGenerationQueue.splice(i,1);chunkGenerationPending.delete(chunkKey(item.cx,item.cz));
   }
  }
- if(force){for(const chunk of chunks.values())queueChunkMesh(chunk.key);}
- else if(changed){for(const ck of rebuild)queueChunkMesh(ck);}
- document.querySelector('#chunkCount').textContent=chunks.size;
+ if(force)for(const chunk of chunks.values())queueChunkMesh(chunk.key);
+ const countNode=document.querySelector('#chunkCount');if(countNode&&countNode.textContent!==String(chunks.size))countNode.textContent=chunks.size;
 }
 function rebuildTouched(x,y,z){
  const cx=Math.floor(x/CHUNK_SIZE),cz=Math.floor(z/CHUNK_SIZE);
@@ -2388,6 +2436,21 @@ function forward(){return new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(pl
 function isSolid(x,y,z){
  const type=voxelAt(Math.floor(x),Math.floor(y),Math.floor(z));return !!type&&type!=='torch';
 }
+
+function tryAutoJumpInto(nx,nz){
+ // A one-block obstacle can be climbed with an automatic jump.
+ // A two-block obstacle remains a solid wall.
+ if(!player.onGround||player.vy>0.15)return false;
+ const feetY=Math.floor(player.y-1.55);
+ const lowBlocked=isSolid(nx,feetY,nz);
+ const upperBlocked=isSolid(nx,feetY+1,nz);
+ if(lowBlocked&&!upperBlocked){
+  player.vy=7.1;
+  player.onGround=false;
+  return true;
+ }
+ return false;
+}
 function movePlayer(dt){
  const avatarOverlayOpen=document.querySelector('#avatarOverlay')?.classList.contains('open');
  if(!gameStarted||inventoryOpen||crafterOpen||avatarOverlayOpen){syncPlayerCamera();return;}
@@ -2401,8 +2464,17 @@ function movePlayer(dt){
  if(length>1e-5){const scale=5.1*dt/Math.max(1,length);vx*=scale;vz*=scale;}
  const nx=player.x+vx,nz=player.z+vz;
  if(nx>1&&nz>1&&nx<WORLD_SIZE-1&&nz<WORLD_SIZE-1){
-  if(!isSolid(nx,player.y-1.55,player.z)&&!isSolid(nx,player.y-.55,player.z))player.x=nx;
-  if(!isSolid(player.x,player.y-1.55,nz)&&!isSolid(player.x,player.y-.55,nz))player.z=nz;
+  const nextChunkReady=(x,z)=>{const ch=chunks.get(chunkKey(Math.floor(x/CHUNK_SIZE),Math.floor(z/CHUNK_SIZE)));return !!(ch&&ch.meshReady);};
+  if(nextChunkReady(nx,player.z)){
+   const low=isSolid(nx,player.y-1.55,player.z),high=isSolid(nx,player.y-.55,player.z);
+   if(!low&&!high)player.x=nx;
+   else if(low&&!high&&tryAutoJumpInto(nx,player.z))player.x=nx;
+  }
+  if(nextChunkReady(player.x,nz)){
+   const low=isSolid(player.x,player.y-1.55,nz),high=isSolid(player.x,player.y-.55,nz);
+   if(!low&&!high)player.z=nz;
+   else if(low&&!high&&tryAutoJumpInto(player.x,nz))player.z=nz;
+  }
  }
  player.vy-=19*dt;
  let nextY=player.y+player.vy*dt;
@@ -2573,7 +2645,8 @@ function animate(now){
  updateDayNight(dt);
  lightingTimer+=dt;if(lightingTimer>=.12){updateWorldLighting(lightingTimer);lightingTimer=0;updateBiomeSubtitle();}
  chunkUpdateTimer+=dt;
- if(chunkUpdateTimer>.35){updateChunks();chunkUpdateTimer=0;}
+ if(chunkUpdateTimer>.32){updateChunks();chunkUpdateTimer=0;}
+ processChunkGenerationQueue(isTouchDevice?1:2);
  processMeshBuildQueue(isTouchDevice?1:2);
  renderer.render(scene,camera);
 }
